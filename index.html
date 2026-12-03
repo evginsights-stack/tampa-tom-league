@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tampa Tom League Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* VOICE: league office bulletin, loud headers, exact numbers
+   IDEA: a stadium scoreboard with two tabs, this season and the archive
+   PICTURE: live Week 12 scoreboard up top; standings below; archive ledger
+   COLOUR and TYPE: pewter, flag red, bone, gold for titles; Oswald + Barlow
+   LAYOUT: sticky two-tab switch, full-width bands, tables first */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f8fc,#0a1929);--card:light-dark(#ffffff,#16304c);--ink:light-dark(#0a1929,#f6f8fc);--mute:light-dark(#16304c,#8fa9c6);
+--line:rgba(110,140,175,.5);--pew:#16304c;--pew2:#1d3958;--red:#e03535;--blue:#4d8fe8;--bone:#f6f8fc;--gold:#d9a93f;--steel:#c3d2e4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Playfair Display",Georgia,serif;text-transform:uppercase;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,40px)}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.lede{color:var(--mute);max-width:66ch;margin:8px 0 20px}
+header{background:var(--pew);color:var(--bone);padding-bottom:0}
+header h1{font-size:clamp(36px,6.5vw,68px)}
+header h1 b{color:var(--red)}
+header p{color:#c3d2e4;margin:8px 0 18px;max-width:60ch}
+.tabs{display:flex;gap:4px}
+.tabs a{font:600 17px "Playfair Display",Georgia,serif;text-transform:uppercase;text-decoration:none;color:#c3d2e4;padding:12px 20px;border-radius:6px 6px 0 0;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.view[hidden]{display:none}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.g div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.g b{font:600 18px "Playfair Display",Georgia,serif;font-variant-numeric:tabular-nums}
+.g .lose{color:var(--mute)}.g .lose b{font-weight:500}
+.g small{display:block;color:var(--mute);font-size:13px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.live{display:inline-block;font:600 12px Inter,system-ui,sans-serif;background:var(--red);color:#fff;padding:2px 8px;border-radius:99px;vertical-align:4px;margin-left:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;font-size:13px;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line)}
+td small{display:block;color:var(--mute);font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cut td{border-bottom:2px dashed var(--red)}
+.sortable th button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline dotted}
+.sortable th button[aria-pressed=true]{color:var(--red);text-decoration:underline}
+.sortable th button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sortable td.on{font-weight:700}
+.board{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:2em minmax(0,11em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.row .rk{font:600 18px "Playfair Display",Georgia,serif;color:var(--mute)}
+.row .nm{font-weight:700}.row .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{position:relative;height:14px;background:var(--bg);border-radius:3px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--pew2);border-radius:3px}
+.row.inn .track i{background:var(--red)}
+.track .bar50{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.row .sc{text-align:right;font:600 20px "Playfair Display",Georgia,serif;white-space:nowrap}
+.row .tags{grid-column:2/-1;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.row{grid-template-columns:2em minmax(0,1fr) 4em}.row .track{grid-column:1/-1;grid-row:3}.row .tags{grid-column:1/-1}}
+.pill{display:inline-block;font:600 12px Inter,system-ui,sans-serif;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.pill.hof{background:var(--red);color:#fff}.pill.near{border:1px solid var(--red);color:var(--red)}
+.heat{border-collapse:separate;border-spacing:3px;min-width:640px}
+.heat td{text-align:center;border:0;border-radius:3px;font-weight:700;font-variant-numeric:tabular-nums;padding:8px 2px}
+.heat td.who{text-align:left;font-weight:600;padding-right:10px;white-space:nowrap}
+.heat td.no{color:var(--mute);font-weight:400}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.finals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fy{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.fy .y{font:700 26px/1 "Playfair Display",Georgia,serif;color:var(--red)}
+.fy .w{font-weight:700;margin-top:6px}.fy .t{font-size:13px;color:var(--mute)}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px;border-top:2px solid var(--ink)}
+.rec{padding:14px 0;border-bottom:1px solid var(--line)}
+.rec .k{font-size:13px;color:var(--mute)}.rec .v{font:700 28px/1.1 "Playfair Display",Georgia,serif}.rec .d{font-size:14px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.dark{background:var(--pew);color:var(--bone)}
+.dark .lede{color:#c3d2e4}.dark th{color:#8fa9c6;border-color:var(--bone)}.dark td{border-color:rgba(110,140,175,.5)}
+.src{font-size:13px;color:#8fa9c6;margin-top:16px}
+@media(max-width:600px){table{font-size:14px}}
+@media (prefers-reduced-motion:no-preference){.track i{animation:grow .9s ease-out both}@keyframes grow{from{width:0!important}}}
+
+.season{display:grid;grid-template-columns:200px minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+.side{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:4px;padding:28px 16px 28px 0;border-right:1px solid var(--line)}
+.side button{font:600 16px "Playfair Display",Georgia,serif;text-transform:uppercase;text-align:left;background:none;border:0;color:var(--mute);padding:10px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.side button[aria-selected=true]{background:var(--pew);color:var(--bone)}
+.side button:hover{color:var(--ink)}.side button[aria-selected=true]:hover{color:var(--bone)}
+.side button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.pane{padding:28px 0 48px 28px}.pane[hidden]{display:none}
+.pane h2{margin-bottom:6px}
+.pane .lede{margin-bottom:18px}
+.sub{font:600 20px "Playfair Display",Georgia,serif;text-transform:uppercase;margin:36px 0 8px}
+@media(max-width:760px){.season{grid-template-columns:1fr;padding:0}.side{position:static;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px}.side button{flex:none;font-size:15px}.pane{padding:20px 16px 40px}}
+.alt{background:light-dark(#e6edf6,#102740)}
+th.alt{background:light-dark(#c3d2e4,#332e26)}
+.tip{position:relative;display:inline-block}
+.tip button{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;background:none;color:var(--mute);font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer;margin-left:4px;vertical-align:1px;padding:0}
+.tip button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tip span{display:none;position:absolute;right:0;top:26px;z-index:5;width:230px;white-space:normal;text-align:left;background:var(--ink);color:var(--bg);font:500 13px/1.4 Inter,system-ui,sans-serif;padding:8px 10px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tip:hover span,.tip.open span{display:block}
+.heat2 td.c{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.awards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.awards{grid-template-columns:1fr}}
+.aw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.aw b{font-weight:700}.aw .crit{grid-column:1;color:var(--mute);font-size:14px}
+.aw .who{grid-column:2;grid-row:1/3;text-align:right;align-self:center}
+.aw .who strong{display:block;font:600 18px "Playfair Display",Georgia,serif}.aw .who small{color:var(--mute);font-variant-numeric:tabular-nums}
+.awh{font:600 22px "Playfair Display",Georgia,serif;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:6px;display:flex;justify-content:space-between}
+.awh.bad{color:var(--red);border-color:var(--red)}
+.wk{display:flex;gap:2px}.wk i{display:block;width:16px;height:22px;border-radius:2px;font-style:normal;font-size:10px;line-height:22px;text-align:center}
+
+.board2{display:grid;grid-template-columns:2.2em repeat(10,minmax(96px,1fr));gap:3px;min-width:1040px}
+.board2 .h{font:600 14px "Playfair Display",Georgia,serif;text-transform:uppercase;text-align:center;padding:6px 2px;background:var(--pew);color:var(--bone);border-radius:3px}
+.board2 .rn{font:600 14px "Playfair Display",Georgia,serif;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.pk{border-radius:3px;padding:5px 6px;font-size:12.5px;line-height:1.25;min-height:52px}
+.pk b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk span{display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums}
+.pk em{font-style:normal;font-weight:700}
+.dkey{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:0 0 12px}
+.dkey i{display:inline-block;width:120px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--card),#2f8a4f)}
+
+.sheet{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,440px);background:var(--ink);color:var(--bg);border-radius:12px;padding:14px 44px 14px 16px;font-size:16px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:20}
+.sheet[hidden]{display:none}
+.sheet b{font-family:"Playfair Display",Georgia,serif;font-size:20px}
+.sheet button{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}
+#sim td.c{cursor:pointer;min-width:48px;height:44px}
+#sim td.sel{outline:3px solid var(--gold);outline-offset:-3px}
+
+.scroll .tm{position:sticky;left:0;z-index:2;background:var(--bg)}
+.heat td.who{position:sticky;left:0;z-index:2;background:var(--bg)}
+@media(max-width:600px){
+ header.band{padding-top:18px}
+ header h1{font-size:30px}
+ header p{display:none}
+ .tabs{margin-top:14px}.tabs a{font-size:15px;padding:10px 14px}
+ .side{padding:8px 12px;gap:2px}.side button{font-size:14px;padding:8px 12px;min-height:40px}
+ .rk{display:none}
+ .scroll .tm small{display:none}
+ .scroll .tm{min-width:84px;padding-right:6px}
+ h2{font-size:26px}
+ .lede{font-size:15px}
+ .pane{padding-top:16px}
+}
+
+.carry{display:flex;flex-direction:column;gap:14px}
+.cr .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cr .top b{font:600 18px "Playfair Display",Georgia,serif}
+.cr .top span{color:var(--mute);font-size:14px;white-space:nowrap}
+.stk{display:flex;height:22px;border-radius:4px;overflow:hidden;background:light-dark(#dbe4ef,#1d3958);margin:6px 0 4px}
+.stk i{display:block;height:100%}
+.cr .who{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 12px}
+.cr .who em{font-style:normal;color:var(--ink);font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+.ckey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:0 0 16px}
+
+#roto td.c{line-height:1.1;padding-top:7px;padding-bottom:6px}
+.tot{display:block;font-size:10.5px;font-weight:400;opacity:.75;margin-top:2px;font-variant-numeric:tabular-nums}
+.tree{display:flex;flex-direction:column;align-items:stretch;max-width:560px}
+.q{background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:14px 16px}
+.q .n{font:600 13px Inter,system-ui,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+.q b{display:block;font:600 22px/1.15 "Playfair Display",Georgia,serif;margin-top:2px}
+.q small{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+.yes{display:flex;align-items:center;gap:10px;margin:10px 0 0 18px}
+.lbl{font:700 13px Inter,system-ui,sans-serif;padding:3px 10px;border-radius:99px;flex:none}
+.lbl.y{background:#2f8a4f;color:#fff}.lbl.n{background:var(--red);color:#fff}
+.out{flex:1;border-radius:8px;padding:10px 14px;font:600 18px "Playfair Display",Georgia,serif;text-transform:uppercase}
+.out.j{background:color-mix(in oklab,#2f8a4f 25%,var(--card));border:1.5px solid #2f8a4f}
+.out.b{background:color-mix(in oklab,#4d8fe8 22%,var(--card));border:1.5px solid #4d8fe8}
+.down{display:flex;align-items:center;gap:10px;margin:0 0 0 18px;padding:10px 0;border-left:3px solid var(--line);padding-left:14px}
+.picks2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 22px;max-width:560px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.pc b{font:600 20px "Playfair Display",Georgia,serif;display:block}.pc span{color:var(--mute);font-size:14px}
+
+.tw{position:relative;margin:8px 0 6px;max-width:620px}
+.tw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.nd{position:absolute;transform:translateX(-50%);white-space:pre-line;border-radius:10px;padding:9px 10px;text-align:center;font:600 15px/1.2 "Playfair Display",Georgia,serif;box-sizing:border-box}
+.nd.qq{background:var(--card);border:2px solid var(--ink);color:var(--ink)}
+.nd.lf{text-transform:uppercase;font-size:14px}
+.nd.g{background:color-mix(in oklab,#2f8a4f 28%,var(--card));border:1.5px solid #2f8a4f}
+.nd.bl{background:color-mix(in oklab,#4d8fe8 24%,var(--card));border:1.5px solid #4d8fe8}
+.yn{position:absolute;transform:translate(-50%,-50%);font:700 11px Inter,system-ui,sans-serif;padding:2px 8px;border-radius:99px;color:#fff;z-index:1}
+.yn.y{background:#2f8a4f}.yn.n{background:var(--red)}
+.note{color:var(--mute);font-size:14px;max-width:620px;margin:6px 0 0}
+
+.trophies{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.trophies div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:600}
+.trophies b{font:700 20px "Playfair Display",Georgia,serif;color:var(--gold);margin-right:6px}
+.rcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rc .t{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase}
+.rc .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:8px 0 6px}
+.rc .vs b{font:600 19px "Playfair Display",Georgia,serif}.rc .vs b:last-child{text-align:right}
+.rc .vs span{font:700 22px "Playfair Display",Georgia,serif;font-variant-numeric:tabular-nums}
+.rc .st{display:grid;grid-template-columns:1fr auto 1fr;font-size:13px;color:var(--mute);gap:2px 6px;font-variant-numeric:tabular-nums}
+.rc .st span:nth-child(3n){text-align:right}.rc .st span:nth-child(3n+2){text-align:center;font-size:11px;text-transform:uppercase}
+.ocards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.oc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.oc h3{font:600 24px "Playfair Display",Georgia,serif;text-transform:uppercase;margin:0}
+.oc .tn{color:var(--mute);font-size:14px}
+.oc .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0;text-align:center}
+.oc .nums b{display:block;font:700 20px "Playfair Display",Georgia,serif}.oc .nums small{font-size:11px;color:var(--mute);text-transform:uppercase}
+.oc .strip{display:flex;gap:3px;margin:6px 0 10px}.oc .strip i{flex:1;font-style:normal;text-align:center;font-size:11px;font-weight:700;border-radius:3px;padding:4px 0}
+.oc .ln{font-size:14px;padding:5px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.oc .ln span:first-child{color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.pgrid h4{font:600 16px "Playfair Display",Georgia,serif;text-transform:uppercase;margin:0 0 4px;color:var(--mute)}
+.bn{font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+.rkv{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Latest Obsession look: navy grounds, steel secondary text, one red, blue for links and eyebrows, square corners */
+header.band{background:radial-gradient(120% 140% at 20% 30%,#1d3958 0%,#0a1929 60%);color:var(--bone);border-bottom:4px solid var(--red)}
+header p{color:var(--steel)}
+.tabs a{color:#8fa9c6;font-family:"Playfair Display",Georgia,serif;letter-spacing:.04em}
+.tabs a[aria-current=page]{background:transparent;color:#f6f8fc;box-shadow:inset 0 -4px 0 var(--blue)}
+.side button{font-family:"Playfair Display",Georgia,serif;letter-spacing:.04em;font-weight:400}
+.side button[aria-selected=true]{background:var(--pew);color:#f6f8fc;box-shadow:inset 4px 0 0 var(--blue)}
+@media(max-width:760px){.side button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--blue)}}
+h2,.sub,.awh,.oc h3,.cr .top b,.q b,.out,.pc b,.rc .vs b,.rc .vs span,.fy .y{font-weight:400!important;letter-spacing:.02em}
+h2{color:var(--ink)}
+.sub{color:var(--blue)!important}
+.lede,.note{color:var(--mute)}
+th{color:var(--mute);border-bottom-color:var(--blue)!important;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+.alt{background:light-dark(#e6edf6,#102740)}th.alt{background:light-dark(#d6e1ef,#16304c)}
+.g,.rc,.oc,.pc,.q,.fy,.trophies div,.nd,.out,.pk,.sheet,.tip span,.side button,.tabs a,.stk,.dkey i,.wk i,.heat td,.heat2 td,.board2 .h{border-radius:0!important}
+.pill,.lbl,.yn,.live,.bn{border-radius:0!important;letter-spacing:.06em;text-transform:uppercase}
+.board2 .h{background:#16304c;border-bottom:3px solid var(--blue)}
+.nd.qq{background:var(--card);border-color:var(--blue)}
+.nd.bl,.out.b{background:color-mix(in oklab,#4d8fe8 26%,var(--card));border-color:#4d8fe8}
+.trophies b{color:var(--gold)}
+.awh{border-bottom-color:var(--blue)}.awh.bad{color:var(--red);border-bottom-color:var(--red)}
+.dark{background:#0a1929}
+tr.cut td{border-bottom:2px dashed var(--red)}
+.sheet{background:#16304c;color:#f6f8fc;border-top:4px solid var(--blue)}
+.nd.qq{font:600 14.5px/1.25 Inter,system-ui,sans-serif!important}
+.cons{display:inline-block;font:700 11px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#f6c344;border:1px solid #f6c344;padding:2px 7px;margin:2px 0 8px}
+
+/* SI magazine look (Dec 2026): Playfair Display headlines, Source Serif 4 copy, Inter labels. Navy colors kept. */
+:root{--serif:"Playfair Display",Georgia,serif;--bodyserif:"Source Serif 4",Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif}
+header.band{background:#0a1929;border-bottom:3px solid var(--red)}
+header .eyebrow{font:700 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin:0 0 12px}
+header h1{font:900 clamp(34px,6vw,60px)/1.02 var(--serif);text-transform:none;letter-spacing:-.01em}
+header p{font:400 18px/1.5 var(--bodyserif);color:var(--steel);max-width:58ch}
+.tabs a{font:700 11px/1 var(--sans)!important;letter-spacing:.2em!important;text-transform:uppercase;color:#8fa9c6;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{color:#f6f8fc;box-shadow:inset 0 -3px 0 var(--red)}
+h2,.sub,.awh,.oc h3,.cr .top b,.q b,.pc b,.rc .vs b,.rc .vs span,.fy .y,.rec .v,.aw .who strong,.sheet b{font-family:var(--serif)!important;font-weight:800!important;letter-spacing:0!important;text-transform:none!important}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.12}
+.sub{font-size:21px;color:var(--ink)!important;border-top:1px solid var(--line);padding-top:18px}
+.awh{font-size:21px}
+.oc h3{font-size:22px}
+.out{font-family:var(--sans)!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;font-size:16px}
+.nd{font-family:var(--sans)!important;font-weight:700!important;text-transform:none!important;font-size:14px}
+.g b,.row .rk,.row .sc,.fy .y,.rec .v,.oc .nums b,.rc .vs span,.rc .vs b,.q b,.pc b,.aw .who strong,.cr .top b{font-variant-numeric:lining-nums tabular-nums}
+.row .rk,.row .sc,.g b,.oc .nums b,.pgrid h4,.board2 .h,.board2 .rn,.side button{font-family:var(--sans)!important;font-weight:700!important;text-transform:none;letter-spacing:0}
+.board2 .h{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.pgrid h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.lede,.note{font:400 17px/1.55 var(--bodyserif);color:var(--mute)}
+.lede{max-width:64ch}
+th{font:700 10.5px/1.2 var(--sans)!important;letter-spacing:.14em!important;text-transform:uppercase;border-bottom:2px solid var(--ink)!important}
+td small,.row .nm small,.oc .tn,.rc .t,.src{font-family:var(--bodyserif);font-style:italic}
+td b,.row .nm,.aw b{font-family:var(--serif);font-weight:700}
+.side{border-right:1px solid var(--line)}
+.side button{font-size:14px;color:var(--mute)}
+.side button[aria-selected=true]{background:transparent;color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}
+@media(max-width:760px){.side button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--red)}}
+.pane::before{display:flex;align-items:center;gap:12px;font:700 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 14px}
+.pane::after{content:none}
+.pane::before{content:var(--sec)}
+#p-standings{--sec:"Standings"}#p-playoffs{--sec:"Playoff scenarios"}#p-awards{--sec:"Superlatives"}#p-draft{--sec:"Draft / management"}#p-whatif{--sec:"What if"}
+#p-hrank{--sec:"Ownership room"}#p-hrecords{--sec:"Record book"}#p-hrivals{--sec:"Rivalries"}#p-hplayers{--sec:"Player history"}#p-htrades{--sec:"Trade history"}
+html,td,th,.num,td b,.row .nm,.aw b{font-variant-numeric:lining-nums tabular-nums}
+.band .lede,.dark .lede{color:#c3d2e4}
+@media(max-width:600px){header h1{font-size:30px}header .eyebrow{margin-bottom:8px}h2{font-size:26px}.lede{font-size:16px}.tabs a{padding:10px 12px}}
+
+/* Always navy (no light mode), heavier text for legibility */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark!important}
+body{font-weight:500}
+td,.g,.rc,.oc,.pc,.q,.fy,.aw,.cr,.rec,.pk,.row{font-weight:500}
+.lede,.note,header p{font-weight:600!important;color:#b9cadf}
+.band .lede,.dark .lede{color:#d3deec}
+td small,.row .nm small,.oc .tn,.rc .t,.src{font-weight:600;color:#a9bdd6}
+.side button{font-weight:700!important;color:#a9bdd6}
+.side button[aria-selected=true]{color:#fff}
+.tabs a{color:#a9bdd6}
+th{color:#a9bdd6}
+
+/* Updates: standings rank column, scroll hint, awards on phone, draft + What If sticky/narrow columns */
+.scrollhint{font:700 12px/1.3 var(--sans);letter-spacing:.02em;color:#fff;background:color-mix(in srgb,var(--red) 22%,transparent);border-left:3px solid var(--red);padding:8px 12px;margin:0 0 10px}
+@media(min-width:901px){.scrollhint{display:none}}
+#stand .rk{display:table-cell;position:sticky;left:0;z-index:3;background:var(--bg);width:28px;min-width:28px;max-width:28px;padding:8px 2px;text-align:center;color:#a9bdd6;font-weight:700}
+#stand th.rk{z-index:4}
+#stand .tm{left:28px;z-index:3}
+.aw{column-gap:14px}
+.aw b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.aw .crit{font-size:12.5px;line-height:1.3}
+.aw .who{min-width:64px;max-width:40%}
+.aw .who strong{color:var(--red);font-size:16px}
+.board2>:nth-child(11n+1){position:sticky;left:0;z-index:3;background:var(--bg);box-shadow:4px 0 0 var(--bg)}
+#sim .tm{width:80px;min-width:80px;max-width:80px;white-space:normal;font-size:13px;line-height:1.15;padding:8px 4px 8px 6px;overflow-wrap:anywhere}
+#sim th.tm{font-size:9px;letter-spacing:.06em}
+#sim td.c,#sim td.num{white-space:nowrap;font-size:14px;letter-spacing:0;padding-left:2px;padding-right:2px}
+
+/* Ownership table: relegation zone (9th-10th, yellow) and relegated (11th-12th, red) */
+#hrankt tr.rl td{background:var(--red)!important;color:#fff;border-bottom:1px solid rgba(255,255,255,.35)}
+#hrankt tr.rl td small,#hrankt tr.rl td.rkv{color:#ffe1e1}
+#hrankt tr.rz td{background:#f2c230!important;color:#0a1929;border-bottom:1px solid rgba(10,25,41,.28)}
+#hrankt tr.rz td small,#hrankt tr.rz td.rkv{color:#4a3b00}
+.zl{display:block;font:800 9px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;margin-top:4px;font-style:normal}
+.zkey{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 0;font:700 12px/1 var(--sans);color:#a9bdd6}
+.zkey i{display:inline-block;width:14px;height:14px;vertical-align:-3px;margin-right:8px}
+.zkey .zy{background:#f2c230}.zkey .zr{background:var(--red)}
+
+/* Trade history tab */
+.thseasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:0 0 6px}
+.thseasons div{border:1px solid var(--line);background:var(--card);padding:10px 8px;text-align:center}
+.thseasons b{display:block;font:800 22px/1 var(--serif)}
+.thseasons small{display:block;font:700 10px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#a9bdd6;margin-top:6px}
+.thyr{font:800 20px/1 var(--serif);margin:26px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--red)}
+.thc{background:var(--card);border:1px solid var(--line);margin:0 0 12px;max-width:640px}
+.thh{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font:700 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#a9bdd6}
+.ths{padding:12px 14px;border-bottom:1px solid var(--line)}
+.thc .ths:last-child{border-bottom:0}
+.thw{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.thw b{font:800 18px/1.2 var(--serif)}
+.thpts{font:800 20px/1 var(--serif);font-variant-numeric:lining-nums tabular-nums}
+.ths.win .thpts{color:var(--gold)}
+.thpl{margin:6px 0 0;padding:0;list-style:none;font:600 14px/1.45 var(--bodyserif);color:#d3deec}
+.thpl li{display:flex;justify-content:space-between;gap:12px}
+.thpl em{font:600 13px/1.45 var(--sans);font-style:normal;color:#a9bdd6;font-variant-numeric:lining-nums tabular-nums}
+.thpo{display:inline-block;margin-top:8px;font:800 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:4px 7px}
+.thpo.y{background:#2f8a4f;color:#fff}.thpo.n{background:var(--red);color:#fff}.thpo.t{background:#33475f;color:#d3deec}
+
+/* Trade history banner + points per player; headlines block */
+.rsnote{font:600 14px/1.4 var(--sans);color:#fff;background:color-mix(in srgb,var(--red) 22%,transparent);border-left:3px solid var(--red);padding:10px 14px;margin:0 0 14px;max-width:640px}
+.rsnote b{font-weight:800;letter-spacing:.02em}
+.thavg{display:block;font:600 12px/1.3 var(--sans);color:#a9bdd6;margin-top:3px;font-variant-numeric:lining-nums tabular-nums}
+.heads{grid-column:1/-1;padding:26px 0 8px;border-bottom:1px solid var(--line)}
+.hdlabel{display:flex;align-items:center;gap:12px;font:700 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 14px}
+.hdlabel:after{content:"";flex:1;height:1px;background:var(--line)}
+.hdgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.hdgrid article{padding:2px 22px 18px 0;margin-right:22px;border-right:1px solid var(--line)}
+.hdgrid article:last-child{border-right:0;margin-right:0;padding-right:0}
+.hdgrid h3{font:800 21px/1.18 var(--serif);margin:0 0 8px;text-wrap:balance}
+.hdgrid p{font:600 15px/1.5 var(--bodyserif);color:#b9cadf;margin:0}
+@media(max-width:860px){.hdgrid{grid-template-columns:1fr}.hdgrid article{border-right:0;margin:0;padding:14px 0;border-bottom:1px solid var(--line)}.hdgrid article:last-child{border-bottom:0}.heads{padding:18px 16px 4px}.hdgrid h3{font-size:19px}}
+
+/* Ownership table tiers; post-trade label */
+#hrankt tr.tier td{background:transparent!important;border-bottom:2px solid var(--red);padding:18px 8px 6px;color:var(--ink)}
+#hrankt tr.tier td span{position:sticky;left:8px;display:inline-block;font:800 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+.thpts{text-align:right}
+.thpts small{display:block;font:700 9px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#a9bdd6;margin-top:3px}
+
+/* Compact trade cards: two owners side by side so about three trades fit on one phone screen */
+#p-htrades .thc{display:grid;grid-template-columns:1fr 1fr;max-width:none;margin:0 0 8px}
+#p-htrades .thh{grid-column:1/-1;display:block;padding:6px 10px;font:700 10px/1.2 var(--sans);letter-spacing:.1em}
+#p-htrades .ths{padding:8px 10px 9px;border-bottom:0;border-right:1px solid var(--line)}
+#p-htrades .ths:last-child{border-right:0}
+#p-htrades .thw b{font-size:16px}
+#p-htrades .thpts{font-size:17px}
+#p-htrades .thavg{font-size:11px;margin:1px 0 4px}
+#p-htrades .thpl{margin:0;font:600 12.5px/1.3 var(--bodyserif)}
+#p-htrades .thpl li{gap:6px;margin:0 0 2px}
+#p-htrades .thpl em{font-size:12px}
+#p-htrades .thpo{margin-top:5px;font-size:9px;padding:3px 6px}
+#p-htrades .thyr{margin:16px 0 8px;font-size:18px;padding-bottom:6px}
+#p-htrades .thseasons{margin:0 0 4px}
+
+/* Head-to-head detail sheet */
+#hmatrix td[data-a]{cursor:pointer;min-width:44px}
+#hmatrix td.sel{outline:3px solid var(--gold);outline-offset:-3px}
+.rvsheet{padding-right:46px}
+.rvsheet .rvrec{display:block;font:700 12px/1.3 var(--sans);letter-spacing:.04em;color:#a9bdd6;margin:2px 0 10px}
+.rvgrid{display:grid;grid-template-columns:78px 1fr 1fr;gap:6px 10px;font:600 14px/1.3 var(--sans)}
+.rvgrid span{color:#a9bdd6;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;align-self:center}
+.rvgrid i{font-style:normal;font-variant-numeric:lining-nums tabular-nums;color:#fff;font-weight:700}
+.rvgrid i.h{font:800 15px/1.2 var(--serif);color:var(--gold)}
+.rvgrid i.two{grid-column:2/4}
+
+/* Round of updates: tabs as boxes, Hub badge, bigger headlines, compact owner boxes, Ride or dies layout */
+.band .in{position:relative}
+.hubmark{position:absolute;top:0;right:0;background:var(--red);color:#fff;font:900 clamp(15px,2.6vw,22px)/1 var(--serif);letter-spacing:.16em;text-transform:uppercase;padding:8px 14px 8px 18px}
+.tabs{gap:10px;margin-top:6px}
+.tabs a{border:2px solid rgba(143,169,198,.55);background:rgba(255,255,255,.05);padding:13px 20px!important;color:#e6eef8!important;border-radius:0!important;box-shadow:none!important}
+.tabs a:hover{border-color:#fff}
+.tabs a[aria-current=page]{background:var(--red)!important;border-color:var(--red);color:#fff!important}
+.hdgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hdgrid h3{font-size:clamp(26px,3.4vw,36px);line-height:1.12;margin-bottom:12px}
+.hdgrid p{font-size:17px;line-height:1.5}
+@media(max-width:860px){.hdgrid{grid-template-columns:1fr}.hdgrid h3{font-size:26px}.hdgrid p{font-size:16px}}
+.awh.bad{color:var(--ink);border-bottom-color:var(--blue)}
+.ocards{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.oc{padding:10px 12px 8px}
+.och{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.oc h3{font-size:20px;line-height:1.1}
+.oc .tn{font-size:12px;white-space:nowrap}
+.oc .nums{margin:6px 0 6px;gap:2px}
+.oc .nums b{font-size:17px}
+.oc .strip{margin:4px 0 6px}
+.oc .ln{font-size:13px;padding:4px 0}
+.rod{border-top:1px solid var(--line);margin-top:2px;padding-top:6px}
+.rodh{font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#a9bdd6;margin:0 0 5px}
+.rodp{padding:3px 0}
+.rodp b{display:block;font:700 14px/1.25 var(--serif)}
+.rodp span{display:block;font:600 12px/1.3 var(--sans);color:#a9bdd6;font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:600px){.tabs{gap:8px}.tabs a{padding:11px 14px!important}.hubmark{padding:6px 11px 6px 13px}}
+
+/* Ownership Room: tighter table, smaller owner boxes (three per phone screen) */
+#hrankt{font-size:13px}
+#hrankt th,#hrankt td{padding:7px 5px}
+#hrankt th{white-space:normal;line-height:1.15;vertical-align:bottom;font-size:9.5px!important;letter-spacing:.08em!important}
+#hrankt td.rkv{width:26px;padding-right:2px}
+#hrankt td.tm{min-width:84px}
+#hrankt tr.tier td{padding:14px 5px 5px}
+.ocards{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.oc{padding:7px 10px 8px}
+.oc h3{font-size:18px}
+.oc .tn{font-size:11px}
+.oc .nums{margin:3px 0 4px}
+.oc .nums b{font-size:15px}
+.oc .nums small{font-size:9px}
+.oc .strip{margin:2px 0 5px;gap:2px}
+.oc .strip i{padding:2px 0;font-size:10px}
+.oc .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-top:1px solid var(--line);padding-top:5px;margin-top:4px}
+.oc .pi small{display:block;font:700 9px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#a9bdd6;margin:0 0 2px}
+.oc .pi b{font:700 13px/1.2 var(--serif);overflow-wrap:anywhere}
+.oc .pi em{font:700 12px/1.2 var(--sans);font-style:normal;margin-left:6px;color:#fff;font-variant-numeric:lining-nums tabular-nums}
+.oc .pi span{display:block;font:600 11px/1.25 var(--sans);color:#a9bdd6;font-variant-numeric:lining-nums tabular-nums}
+
+/* second tightening pass */
+#hrankt th,#hrankt td{padding:6px 3px}
+#hrankt td.tm,#hrankt th.tm{min-width:0;width:68px;max-width:68px;padding-left:4px}
+#hrankt td.tm b{overflow-wrap:anywhere}
+#hrankt .zl{white-space:normal;line-height:1.15;font-size:8px;letter-spacing:.1em}
+#hrankt th{font-size:9px!important;letter-spacing:.04em!important}
+.oc .nums{margin:2px 0 3px}
+.oc .nums div{line-height:1.05}
+.oc .nums b{font-size:15px;line-height:1.1}
+.oc .nums small{display:block;margin-top:1px}
+.oc .strip{margin:2px 0 3px}
+.oc .pair{padding-top:4px;margin-top:3px}
+.oc .pi b{line-height:1.15}
+
+#hrankt th,#hrankt td{padding:6px 2px}
+#hrankt td.tm,#hrankt th.tm{width:64px;max-width:64px;padding-left:3px}
+#hrankt th{font-size:8.5px!important;letter-spacing:.02em!important}
+#hrankt td.rkv{width:22px;padding-left:2px}
+
+/* Ownership Room: tier write-ups and the how-to-read box */
+.howto{background:rgba(217,169,63,.13);border-left:4px solid var(--gold);padding:12px 14px 4px;margin:0 0 14px}
+.howh{font:800 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.howto p{font:600 14px/1.45 var(--bodyserif);color:#e6eef8;margin:0 0 9px}
+.howto p b{font:800 13px/1 var(--sans);letter-spacing:.04em;color:var(--gold);margin-right:6px;text-transform:uppercase}
+#hrankt tr.tier td{padding:18px 4px 8px}
+#hrankt tr.tier .tnm{position:static;display:block;font:800 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+#hrankt tr.tier .ttag{display:block;font:italic 800 18px/1.2 var(--serif);color:var(--ink);margin-top:7px;text-transform:none;letter-spacing:0}
+#hrankt tr.tier .tst{display:block;font:600 12px/1.3 var(--sans);color:#d3deec;margin-top:7px;letter-spacing:.02em}
+#hrankt tr.tier .tst b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:10px;color:var(--gold);margin-right:6px}
+#hrankt tr.tnote td{background:transparent!important;border-bottom:1px solid var(--line);padding:12px 4px 16px;font:600 15px/1.55 var(--bodyserif);color:#d3deec;text-align:left;white-space:normal}
+#hrankt tr.tnote td p{margin:0 0 10px;font:inherit}
+#hrankt tr.tnote td p:last-child{margin-bottom:0}
+#hrankt tr.tnote td b{color:#fff}
+
+/* Ownership table: column labels repeat under each tier; numbers get breathing room */
+#hrankt thead.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#hrankt tr.colh th{text-align:center;padding:6px 2px 5px;border-bottom:1px solid var(--line)!important;font-size:8.5px!important;color:#a9bdd6;vertical-align:bottom}
+#hrankt tr.colh th.tm{text-align:left;padding-left:4px}
+#hrankt td.num,#hrankt th.num{text-align:center}
+#hrankt tr:not(.tier):not(.tnote):not(.colh) td.num{border-left:1px solid rgba(110,140,175,.22);font-size:12.5px}
+#hrankt tr.rl td.num,#hrankt tr.rz td.num{border-left-color:rgba(10,25,41,.25)}
+#hrankt tr.tier td{padding-bottom:4px;border-bottom:0}
+
+/* tap an owner to open the write-up */
+#hrankt tr.own.has{cursor:pointer}
+#hrankt tr.own.has td.tm b{border-bottom:1px dotted var(--red);padding-bottom:1px}
+#hrankt tr.own.has:hover td{background:rgba(255,255,255,.05)}
+#hrankt tr.own.on td{background:rgba(224,53,53,.14)!important}
+#hrankt tr.own.on td.tm{box-shadow:inset 3px 0 0 var(--red)}
+#hrankt tr.own:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#hrankt tr.tnote td{border-top:0;border-bottom:2px solid var(--red)}
+</style></head><body>
+
+<header class="band"><div class="in">
+  <span class="hubmark" aria-hidden="true">Hub</span>
+  <div class="eyebrow" id="eyebrow">2026 season</div>
+  <h1>Tampa Tom <b>Memorial League</b></h1>
+  <p>This season on one tab, every season since 2017 on the other.</p>
+  <nav class="tabs" aria-label="Sections"><a href="#standings" id="t-season">2026 season</a><a href="#hrank" id="t-history">League history</a></nav>
+</div></header>
+
+<main>
+<div class="view season" id="v-season">
+  <section class="heads" aria-label="Headlines">
+    <div class="hdlabel">Headlines</div>
+    <div class="hdgrid">
+      <article><h3>Will Josh finally break through to taste the playoffs?</h3><p>Josh has never made the playoffs in nine seasons. He's 7-5 and holds the 4th seed, and a win over Nicco in Week 13 gets him in.</p></article>
+      <article><h3>Is this the year of the small-market teams?</h3><p>Spencer and Nicco are already in, and Josh is one win from joining them. The three small-market owners have no titles and just three playoff trips between them.</p></article>
+    </div>
+  </section>
+  <nav class="side" role="tablist" aria-label="2026 season" id="side">
+    <button role="tab" id="s-playoffs" data-p="playoffs">Playoff Scenarios</button>
+    <button role="tab" id="s-standings" data-p="standings">Standings</button>
+    <button role="tab" id="s-draft" data-p="draft">Draft/Management</button>
+    <button role="tab" id="s-awards" data-p="awards">Superlatives</button>
+    <button role="tab" id="s-whatif" data-p="whatif">What if</button>
+  </nav>
+  <div>
+    <section class="pane" id="p-playoffs" role="tabpanel" hidden>
+      <h2>It comes down to Josh and Ben for the last spot</h2>
+      <p class="lede">Ty, Spencer and Nicco are in. The 4th seed is Josh or Ben, and Week 13 decides it. Only two games matter: Spencer vs Ben and Josh vs Nicco.</p>
+      <div class="picks2">
+        <div class="pc"><b>Josh 7-5</b><span>1,333.3 points · plays Nicco</span></div>
+        <div class="pc"><b>Ben 6-6</b><span>1,397.2 points · plays Spencer</span></div>
+      </div>
+      <div class="tw" id="tree1" role="img" aria-label="Decision tree for the 4th seed. Did Josh beat Nicco? Yes: Josh is in. No: did Ben beat Spencer? No: Josh is in. Yes: did Josh outscore Ben by 64 or more? Yes: Josh is in. No: Ben is in."></div>
+      <p class="note">If it gets to the last question, both finish 7-6 and the tiebreaker is total points. Ben leads by 63.9 going in.</p>
+      <h3 class="sub">The 1 seed: Ty or Spencer</h3>
+      <p class="lede">Ty is 11-1 and Spencer is 10-2. Ty plays Lars and Spencer plays Ben.</p>
+      <div class="tw" id="tree2" role="img" aria-label="Decision tree for the 1 seed. Did Ty beat Lars? Yes: Ty is 1, Spencer is 2. No: did Spencer beat Ben? No: Ty is 1. Yes: did Spencer outscore Ty by 18.3 or more? No: Ty is 1. Yes: Spencer is 1, Ty is 2."></div>
+      <p class="note">If it gets to the last question, both finish 11-2 and the tiebreaker is total points. Ty leads by 18.3 going in.</p>
+    </section>
+    <section class="pane" id="p-standings" role="tabpanel">
+      <h2>Standings</h2>
+      <p class="lede">Compare your standings with how your team would perform in alternative scoring systems.</p>
+      <p class="scrollhint">Scroll to the right to see Median, Combined and All-play records <span aria-hidden="true">→</span></p>
+      <div class="scroll"><table id="stand" style="min-width:720px"></table></div>
+      <h3 class="sub">Positional rankings</h3>
+      <p class="lede">Each cell is the team's rank in that category, 1 to 10 (T means tied). Green is top half, red is bottom half. The small number is the actual total.</p>
+      <div class="scroll"><table id="roto" class="heat2" style="min-width:620px"></table></div>
+    </section>
+    <section class="pane" id="p-awards" role="tabpanel" hidden>
+      <h2>2026 superlatives so far</h2>
+      <p class="lede">Season awards through Week 12, with the league's own award names.</p>
+      <div class="awards"><div id="ach"></div><div id="dis"></div></div>
+    </section>
+    <section class="pane" id="p-whatif" role="tabpanel" hidden>
+      <h2>Schedule simulator</h2>
+      <p class="lede">Each row is a team's record if it had played the schedule of the team at the top of the column. The bold diagonal is each team's real record. Green means a better record than the real one, red means worse. Tap any box to see what it means.</p>
+      <div class="scroll"><table id="sim" class="heat2" style="min-width:760px"></table></div>
+      <div class="sheet" id="simsheet" role="status" hidden><span id="simtxt"></span><button type="button" id="simx" aria-label="Close">×</button></div>
+    </section>
+    
+    <section class="pane" id="p-draft" role="tabpanel" hidden>
+      <h2>Draft/Management</h2>
+      <h3 class="sub" style="margin-top:8px">2026 draft board</h3>
+      <p class="lede">Fourteen-round snake draft, values through Week 12. Each pick shows where the player was drafted at his position and where he's finished so far. The number is the gap: +12 means he's finishing 12 spots higher than he was drafted.</p>
+      <div class="dkey"><span>Bust</span><i></i><span>Steal</span></div>
+      <div class="scroll"><div class="board2" id="dboard"></div></div>
+      <div class="split" style="margin-top:32px"><div><h3 class="sub" style="margin-top:0">Steals</h3><p class="lede" style="margin:0 0 10px">Only players finishing top 20 at their position.</p><div class="scroll"><table id="steals"></table></div></div><div><h3 class="sub" style="margin-top:0">Busts</h3><p class="lede" style="margin:0 0 10px">Rounds 1–5 only.</p><div class="scroll"><table id="busts"></table></div></div></div>
+    
+      <h3 class="sub" style="margin-top:44px">Management</h3>
+      <p class="lede">Actual is the points your lineup scored. Ideal is what your best possible lineup would have scored. Mgmt % is actual divided by ideal, so higher is better. The weekly strip shows the points left on the bench each week, and darker means more points left.</p>
+      <div class="scroll"><table id="mgmttbl" style="min-width:760px"></table></div>
+    
+      <h3 class="sub" style="margin-top:44px">Put da team on his back</h3>
+      <p class="lede">Who carries each team: the share of a team's points through Week 12 that came from its top three scorers. Ranked by top-three share, most reliant first. A long first bar means one player is doing the heavy lifting.</p>
+      <div class="ckey"><span><i class="sw" style="background:#c43c12"></i>Top scorer</span><span><i class="sw" style="background:#e8812c"></i>#2</span><span><i class="sw" style="background:#f3bd78"></i>#3</span><span><i class="sw" style="background:light-dark(#dbe4ef,#1d3958)"></i>Rest of roster</span></div>
+      <div class="carry" id="carrylist"></div>
+      <h3 class="sub">Share leaders</h3>
+      <p class="lede">The top 30 players by share of their team's points. Top weeks counts the weeks he was his team's leading scorer.</p>
+      <div class="scroll"><table id="shares" style="min-width:560px"></table></div>
+        </section>
+    
+  </div>
+</div>
+
+<div class="view season" id="v-history" hidden>
+  <nav class="side" role="tablist" aria-label="League history" id="hside">
+    <button role="tab" id="s-hrank" data-p="hrank">Ownership Room</button>
+    <button role="tab" id="s-hrecords" data-p="hrecords">Record book</button>
+    <button role="tab" id="s-hrivals" data-p="hrivals">Rivalries</button>
+    <button role="tab" id="s-hplayers" data-p="hplayers">Player history</button>
+    <button role="tab" id="s-htrades" data-p="htrades">Trade history</button>
+  </nav>
+  <div>
+    <section class="pane" id="p-hrank" role="tabpanel">
+      <h2>Ownership room</h2>
+      <div class="howto"><div class="howh">How to read the numbers</div>
+        <p><b>Power rank</b> Every week, a team's score is compared with every other team's score. A season's power % is the share of those matchups the team would have won. Power rank is that power % ranked against the league's 10 teams for the season: 1 is best, and ties are broken by total points scored. A <b style="color:#fff;font:700 14px var(--bodyserif);text-transform:none;letter-spacing:0">podium-worthy season</b> ("podium" for short) is one ranked 1st to 3rd, and a <b style="color:#fff;font:700 14px var(--bodyserif);text-transform:none;letter-spacing:0">cellar season</b> is one ranked 8th to 10th.</p>
+        <p><b>Power %</b> The same all-play win percentage, added up over every season. It shows how good a team really is, whatever the schedule.</p>
+        <p><b>Luck</b> Net luck wins is lucky wins minus unlucky losses, counting every game. A lucky win is a win when your score was below that week's median score, so a typical opponent would have beaten you. An unlucky loss is a loss when you scored above the median. Plus means the schedule helped, minus means it hurt. It doesn't change anyone's points.</p></div>
+            <h3 class="sub" style="margin-top:8px">Owners</h3>
+      <p class="lede">The ten active owners.</p><p class="note" style="margin:-8px 0 16px">Titles, playoff trips, records and the season strip follow the regular season, semifinals and finals rule. Best and toughest matchups include consolation games, and Ride or Dies may too.</p>
+      <div class="ocards" id="hocards"></div>
+      <h3 class="sub">Table</h3>
+      <p class="lede">Ranked by titles, then regular-season wins. Tap an owner to read the write-up.</p>
+      <div class="scroll"><table id="hrankt" style="min-width:330px"></table></div>
+      <div class="zkey"><span><i class="zy"></i>Relegation zone</span><span><i class="zr"></i>Relegated</span></div>
+      <h3 class="sub">Every season</h3>
+      <p class="lede">How each owner's season ended. Gold is a title, 2 is runner-up and SF is a semifinal loss. A dot means he missed the playoffs, and a dash means he wasn't in the league.</p>
+      <div class="scroll"><table class="heat" id="hgrid"></table></div>
+    </section>
+    
+    <section class="pane" id="p-hrecords" role="tabpanel" hidden>
+      <h2>Record book</h2>
+      <p class="lede">Fantasy Genius's all-time records. The regular-season table is regular season only. Fantasy Genius's playoff game records are left out because they mix in consolation games.</p>
+      <h3 class="sub" style="margin-top:8px">Regular season</h3>
+      <div class="scroll"><table id="hrecreg" style="min-width:520px"></table></div>
+      <div class="split" style="margin-top:28px"><div><h3 class="sub" style="margin-top:0">Longest winning streaks</h3><span class="cons">Includes consolation games</span><div class="scroll"><table id="hwin"></table></div></div><div><h3 class="sub" style="margin-top:0">Longest losing streaks</h3><span class="cons">Includes consolation games</span><div class="scroll"><table id="hlose"></table></div></div></div>
+      <h3 class="sub">Best and worst seasons</h3><span class="cons">Includes consolation games</span><p class="note" style="margin:6px 0 10px">W-L, power record and season points count all 15 games, postseason included.</p>
+      <div class="scroll"><table id="hseas" style="min-width:560px"></table></div>
+    </section>
+    <section class="pane" id="p-hrivals" role="tabpanel" hidden>
+      <h2>Rivalries</h2>
+      <p class="lede">Active owners only, with at least 10 games against each other.</p><span class="cons">Includes consolation games</span><p class="note" style="margin:6px 0 16px">Every game between two owners counts here, including consolation and 3rd-place games.</p>
+      <div class="rcards" id="hrcards"></div>
+      <h3 class="sub">Head-to-head matrix</h3>
+      <p class="lede">Each row is that owner's record against the owner at the top of the column. A dash means fewer than 10 games. Tap any box for points, points per game, average margin and the current streak.</p>
+      <div class="scroll"><table id="hmatrix" class="heat2" style="min-width:760px"></table></div>
+      <div class="sheet rvsheet" id="rvsheet" role="status" hidden><div id="rvtxt"></div><button type="button" id="rvx" aria-label="Close">×</button></div>
+    </section>
+    <section class="pane" id="p-hplayers" role="tabpanel" hidden>
+      <h2>Player history</h2>
+      <p class="lede">From Fantasy Genius's Player History. Top performances are single games, and career scoring is the best points per game for one owner.</p>
+      <h3 class="sub" style="margin-top:8px">Hall of Fame: top performances</h3><span class="cons">Includes consolation games</span>
+      <div class="pgrid" id="htopperf"></div>
+      <h3 class="sub">Hall of Fame: career scoring</h3><span class="cons">May include consolation games</span>
+      <div class="pgrid" id="hcareer"></div>
+      <h3 class="sub">Rings</h3>
+      <p class="lede">Players who were on the most title teams.</p>
+      <div class="scroll"><table id="hrings" style="min-width:560px"></table></div>
+      <h3 class="sub">Journeymen</h3>
+      <p class="lede">Players who've been on the most rosters. Stints counts each separate time on a team.</p>
+      <div class="scroll"><table id="hjourney" style="min-width:420px"></table></div>
+    </section>
+    <section class="pane" id="p-htrades" role="tabpanel" hidden>
+      <h2>Trade history</h2>
+      <p class="rsnote"><b>Post-trade points, through the end of the season.</b> Fantasy playoff games are included.</p>
+      <p class="lede">Every trade that went through since 2018. Each side's number is the points scored by the players it received after the trade, up to the end of that season, playoffs included. The side with more points came out ahead.</p>
+      <p class="note" style="margin:-8px 0 12px">No ESPN trade records for 2017. Trades accepted but never completed aren't counted. Weeks with no recorded points count as 0.</p>
+      <h3 class="sub" style="margin-top:8px">Trades by season</h3>
+      <div class="thseasons" id="thseasons"></div>
+      <h3 class="sub">Every trade</h3>
+      <p class="lede">Newest first. Each side shows the points scored by the players it received.</p>
+      <div id="thlist"></div>
+    </section>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+// ---------- 2026
+const HPANES=["hrank","hrecords","hrivals","hplayers","htrades"];
+const PANES=["playoffs","standings","draft","awards","whatif"];
+function route(){if(location.hash==="#howners"){location.hash="#hrank";return}const h=location.hash.slice(1);const top=HPANES.includes(h)||h==="history"?"history":"season";
+ for(const k of ["season","history"]){$("v-"+k).hidden=k!==top;$("t-"+k).setAttribute("aria-current",k===top?"page":"false");}
+ const ALIAS={mgmt:"draft",carry:"draft"};const hh=ALIAS[h]||h;
+ const [list,pane,side]=top==="season"?[PANES,PANES.includes(hh)?hh:"standings","side"]:[HPANES,HPANES.includes(h)?h:"hrank","hside"];
+ for(const k of list){$("p-"+k).hidden=k!==pane;$("s-"+k).setAttribute("aria-selected",k===pane);$("s-"+k).tabIndex=k===pane?0:-1;}
+ const sb=$("s-"+pane),sd=$(side);if(sb&&sd&&sd.scrollWidth>sd.clientWidth)sd.scrollLeft=sb.offsetLeft-sd.clientWidth/2+sb.offsetWidth/2;}
+$("side").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(b)location.hash=b.dataset.p;});
+$("side").addEventListener("keydown",e=>{if(!["ArrowDown","ArrowUp","ArrowRight","ArrowLeft"].includes(e.key))return;const cur=PANES.findIndex(k=>!$("p-"+k).hidden);const n=(cur+(e.key==="ArrowDown"||e.key==="ArrowRight"?1:-1)+PANES.length)%PANES.length;location.hash=PANES[n];$("s-"+PANES[n]).focus();e.preventDefault();});
+$("hside").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(b)location.hash=b.dataset.p;});
+$("t-history").addEventListener("click",e=>{e.preventDefault();location.hash="hrank";});
+$("t-season").addEventListener("click",e=>{e.preventDefault();location.hash="standings";});
+addEventListener("hashchange",route);route();
+
+const tip=(label,text)=>`${label}<span class="tip"><button type="button" aria-label="What is ${label}?" aria-expanded="false">i</button><span role="tooltip">${text}</span></span>`;
+document.addEventListener("click",e=>{const b=e.target.closest(".tip button");document.querySelectorAll(".tip.open").forEach(t=>{if(!b||t!==b.parentElement){t.classList.remove("open");t.querySelector("button").setAttribute("aria-expanded","false")}});
+ if(b){const t=b.parentElement;const o=t.classList.toggle("open");b.setAttribute("aria-expanded",o);}});
+
+// [manager, team, record, win%, streak, GB, PF, PA, median, combined, all-play]
+const ST=[["Ty","The Prince's Burden","11-1","91.7%","W10","—","1,575.2","1,289.0","10-2","21-3","75-33"],["Spencer","Spenny and the jets","10-2","83.3%","W3","1","1,556.9","1,250.8","8-4","18-6","68-40"],["Nicco","Stop Step Burrow","8-4","66.7%","L2","3","1,464.7","1,412.1","7-5","15-9","62-46"],["Josh","Straight Outta Caleb","7-5","58.3%","W1","4","1,333.3","1,283.7","4-8","11-13","46-62"],["Ben","Benny an the JJetts","6-6","50.0%","W3","5","1,397.2","1,391.8","7-5","13-11","55-53"],["Lars","Moore Allen plz","5-7","41.7%","L1","6","1,478.7","1,439.4","8-4","13-11","63-45"],["Christian","Miles college fund","4-8","33.3%","L3","7","1,478.1","1,498.8","6-6","10-14","62-46"],["Richie","Walker Maye be Cookin","4-8","33.3%","W1","7","1,276.5","1,360.6","4-8","8-16","39-69"],["Nick","Rice, Rice, Baby","3-9","25.0%","L5","8","1,342.5","1,594.4","4-8","7-17","51-57"],["Austin","Tanking For Jeremiah","2-10","16.7%","L1","9","1,093.3","1,475.7","2-10","4-20","19-89"]];
+$("stand").innerHTML=`<thead><tr><th class="rk">#</th><th class="tm">Team</th><th class="num">Record</th><th class="num">Win %</th><th class="num">Streak</th><th class="num">GB</th><th class="num">PF</th><th class="num">PA</th>`+
+ `<th class="num alt">${tip("Median","Your record against the league's median score each week.")}</th><th class="num alt">${tip("Combined","Your real record plus your record against the weekly median.")}</th><th class="num alt">${tip("All-play","Your record if you played every other team every week, not just your opponent.")}</th></tr></thead><tbody>`+
+ ST.map((r,i)=>`<tr${i===3?' class="cut"':""}><td class="rk">${i+1}</td><td class="tm"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></td>${r.slice(2,8).map(x=>`<td class="num">${x}</td>`).join("")}${r.slice(8).map(x=>`<td class="num alt">${x}</td>`).join("")}</tr>`).join("")+"</tbody>";
+
+// roto: [owner, passYds, passTD, rushYds, rushTD, recYds, recTD, rec]
+const RO=[["Ty",3095,22,2436,24,4598,31,358],["Spencer",3351,27,2522,31,4147,26,328],["Nicco",3458,32,1533,16,4131,31,358],["Christian",3207,26,3013,29,3455,20,327],["Lars",2847,15,2557,28,3851,28,354],["Ben",2547,24,2619,20,3544,26,327],["Nick",2774,16,2581,17,3624,21,339],["Richie",2741,20,3054,28,3015,16,258],["Josh",2977,16,2276,18,3876,21,325],["Austin",2812,20,1383,13,3035,16,305]];
+const RH=["Pass yds","Pass TD","Rush yds","Rush TD","Rec yds","Rec TD","Receptions"];
+const rk=c=>{const v=RO.map(r=>r[c]);return RO.map(r=>v.filter(x=>x>r[c]).length+1)};
+const RK=RH.map((_,j)=>rk(j+1));
+const ROI=Object.fromEntries(RO.map((r,i)=>[r[0],i]));
+$("roto").innerHTML=`<thead><tr><th class="tm">Team</th>${RH.map(h=>`<th class="num">${h}</th>`).join("")}</tr></thead><tbody>`+
+ ST.map((s,li)=>{const i=ROI[s[0]],r=RO[i];return `<tr><td class="tm"><b>${esc(r[0])}</b></td>${r.slice(1).map((x,j)=>{const k=RK[j][i],d=5.5-k,a=Math.round(Math.abs(d)/4.5*70),col=d>0?"#2f8a4f":"var(--red)";return `<td class="c" style="background:color-mix(in oklab,${col} ${a}%,var(--card));color:${a>40?"#fff":"var(--ink)"}" title="${RH[j]}: ${x.toLocaleString()}">${RO.filter(o=>o[j+1]===x).length>1?"T"+k:k}<small class="tot">${x.toLocaleString()}</small></td>`}).join("")}</tr>`}).join("")+"</tbody>";
+ RO.map((r,i)=>`<tr><td class="rk">${i+1}</td><td class="tm"><b>${esc(r[0])}</b></td>${r.slice(1).map((x,j)=>{const k=RK[j][i],a=Math.round(8+(10-k)/9*62);return `<td class="c" style="background:color-mix(in oklab,var(--pew) ${a}%,var(--card));color:${a>45?"#f6f8fc":"var(--ink)"}" title="Rank ${k} of 10">${x.toLocaleString()}</td>`}).join("")}</tr>`).join("")+"</tbody>";
+
+
+
+// awards: [award, criterion, winner, value]
+const ACH=[["Kendrick vs. Drake (Kendrick Version)","Most blowout wins","Spencer","4"],["Ringleader Man Oooooooaahhh","Most wins","Ty","11"],["Most Dominant","Most all-play wins","Ty","75"],["The Juggernaut","Most weeks as high scorer","Ty","3"],["Explosivo","Highest points in a single week","Spencer","184.70"],["Run it up, Herman!","Highest total points","Ty","1,575.20"],["Firepower","Highest total possible points","Ty","1,803"],["Jalen Hurts in the Shotgun Spread","Widest spread between high and low weeks","Spencer","107.52"],["Captain Consistent","Highest median points","Spencer","134.29"],["Charlie Kelly Wildcard, bitches!","Highest standard deviation in points","Josh","29.65"],["Billy Beane - Wait Jonah Hill in Moneyball","Highest management efficiency","Spencer","0.91"],["Ali/Tyson etc.","Most slugfest wins","Ty","4"],["Marksmanship Award","Most nail-biter wins","Josh","3"]];
+const DIS=[["Dan Snyder Award","Lowest total possible points","Austin","1,225"],["Hackett Award","Lowest management efficiency","Ben","0.86"],["Most Dishonorable","Most lucky wins","Josh","3"],["Liam Neeson Fatherhood Luck","Most unlucky losses","Lars","4"],["Captain Consistent Suck Ass","Lowest median points","Austin","89.64"],["2022 Broncos","Lowest total points","Austin","1,093.28"],["Wheres the Armor?","Most blowout losses","Austin","5"],["Nail Biter Loser","Most nail-biter losses","Lars","3"],["The Underachiever","Most weeks as low scorer","Austin","4"],["Kick em while down","Most slugfest losses","Christian","4"],["Most Cowardly","Most all-play losses","Austin","89"],["Yoshi AKA Egg Layer","Lowest points in a single week","Nick","66.40"]];
+const awl=(id,title,cls,list)=>{$(id).innerHTML=`<div class="awh ${cls}"><span>${title}</span><span>${list.length}</span></div>`+list.map(a=>`<div class="aw"><b>${esc(a[0])}</b><span class="crit">${esc(a[1])}</span><span class="who"><strong>${esc(a[2])}</strong><small>${a[3]}</small></span></div>`).join("")};
+awl("ach","Achievements","",ACH);awl("dis","Disasters","bad",DIS);
+
+// schedule simulator: row team playing column team's schedule
+const SO=["Ty","Spencer","Nicco","Josh","Ben","Lars","Christian","Richie","Nick","Austin"];
+const SM={Ty:"11-1 9-3 9-3 10-2 8-4 7-5 7-5 9-3 8-4 8-4",Spencer:"8-4 10-2 8-4 8-4 9-3 6-6 7-5 7-5 7-5 8-4",Nicco:"8-4 6-6 8-4 10-2 8-4 6-6 5-7 6-6 7-5 6-6",Josh:"5-7 6-6 5-7 7-5 5-7 5-7 4-8 6-6 4-8 6-6",Ben:"6-6 7-5 5-7 9-3 6-6 4-8 5-7 7-5 7-5 5-7",Lars:"8-4 8-4 7-5 9-3 8-4 5-7 5-7 7-5 5-7 6-6",Christian:"6-6 7-5 6-6 10-2 7-5 5-7 4-8 8-4 6-6 7-5",Richie:"4-8 7-5 4-8 4-8 6-6 5-7 3-9 4-8 3-9 3-9",Nick:"7-5 7-5 5-7 6-6 6-6 6-6 3-9 7-5 3-9 4-8",Austin:"2-10 3-9 2-10 4-8 2-10 0-12 2-10 3-9 1-11 2-10"};
+$("sim").innerHTML=`<thead><tr><th class="tm">Team ↓ schedule →</th>${SO.map(o=>`<th class="num">${esc(o)}</th>`).join("")}<th class="num">Best case</th></tr></thead><tbody>`+
+ SO.map((m,i)=>{const v=SM[m].split(" ");const real=+v[i].split("-")[0];const best=Math.max(...v.map(x=>+x.split("-")[0]));
+  return `<tr><td class="tm"><b>${esc(m)}</b></td>${v.map((x,j)=>{const d=+x.split("-")[0]-real;const bg=j===i?"var(--pew)":d>0?`color-mix(in oklab,#2f8a4f ${Math.min(70,18+d*14)}%,var(--card))`:d<0?`color-mix(in oklab,var(--red) ${Math.min(70,18-d*14)}%,var(--card))`:"var(--card)";
+   const fg=j===i||Math.abs(d)>=3?"#fff":"var(--ink)";return `<td class="c" data-r="${i}" data-c="${j}" style="background:${bg};color:${fg};${j===i?"font-weight:800":""}">${x}</td>`}).join("")}<td class="num">${best}-${12-best}</td></tr>`}).join("")+"</tbody>";
+
+
+{const sheet=$("simsheet");
+ $("sim").addEventListener("click",e=>{const td=e.target.closest("td[data-r]");if(!td)return;
+  document.querySelectorAll("#sim td.sel").forEach(x=>x.classList.remove("sel"));td.classList.add("sel");
+  const i=+td.dataset.r,j=+td.dataset.c,m=SO[i],s=SO[j],v=SM[m].split(" "),rec=v[j],real=v[i],d=+rec.split("-")[0]-+real.split("-")[0];
+  $("simtxt").innerHTML=i===j?`<b>${esc(m)}: ${real}</b><br>This is ${esc(m)}'s real record.`:
+   `${esc(m)}'s record with ${esc(s)}'s schedule would be <b>${rec}</b>.<br>${d===0?"Same as":Math.abs(d)+(Math.abs(d)===1?" win ":" wins ")+(d>0?"better than":"worse than")} the real ${real}.`;
+  sheet.hidden=false;});
+ $("simx").addEventListener("click",()=>{sheet.hidden=true;document.querySelectorAll("#sim td.sel").forEach(x=>x.classList.remove("sel"));});
+ addEventListener("hashchange",()=>{sheet.hidden=true;});}
+// management: [owner, actual, ideal, mgmt%, ptsLeft, worst%, best%, weekly pts left W1..W12]
+const MG=[["Spencer",1557,1731,"90.0%",-174,73,100,"12 5 11 11 0 6 11 42 4 31 0 42"],["Christian",1478,1649,"89.6%",-171,82,100,"20 13 19 16 19 18 13 0 6 32 0 15"],["Richie",1277,1426,"89.5%",-149,75,100,"9 14 18 2 0 7 21 27 10 13 6 22"],["Josh",1333,1492,"89.3%",-159,76,100,"0 20 11 27 13 0 12 15 29 22 4 8"],["Austin",1093,1225,"89.3%",-131,78,100,"9 17 11 19 1 20 4 26 17 0 1 7"],["Lars",1479,1665,"88.8%",-186,77,100,"1 25 9 37 0 26 10 8 27 26 3 13"],["Nicco",1465,1654,"88.5%",-189,73,100,"39 14 18 4 11 40 24 12 0 14 13 3"],["Ty",1575,1802,"87.4%",-227,73,99,"1 14 47 29 28 13 24 16 1 12 21 22"],["Nick",1342,1553,"86.4%",-211,62,100,"24 28 14 43 15 6 0 8 13 0 20 41"],["Ben",1397,1619,"86.3%",-222,71,100,"25 10 27 38 23 27 11 0 8 25 5 23"]];
+$("mgmttbl").innerHTML=`<thead><tr><th class="rk">#</th><th class="tm">Team</th><th class="num">Actual</th><th class="num">Ideal</th><th class="num">Mgmt %</th><th class="num">Pts left</th><th class="num">Worst week</th><th class="num">Best week</th><th>Pts left by week (1–12)</th></tr></thead><tbody>`+
+ MG.map((r,i)=>`<tr><td class="rk">${i+1}</td><td class="tm"><b>${esc(r[0])}</b></td><td class="num">${r[1].toLocaleString()}</td><td class="num">${r[2].toLocaleString()}</td><td class="num"><b>${r[3]}</b></td><td class="num">−${Math.abs(r[4])}</td><td class="num">${r[5]}%</td><td class="num">${r[6]}%</td><td><span class="wk">${r[7].split(" ").map((x,w)=>{const a=Math.round(+x/47*85);return `<i style="background:color-mix(in oklab,var(--red) ${a}%,var(--card));color:${a>45?"#fff":"var(--mute)"}" title="Week ${w+1}: ${x} pts left">${x}</i>`}).join("")}</span></td></tr>`).join("")+"</tbody>";
+
+
+// ---------- Draft: "round,pick,player,value,drafted,finished;..."
+const DORDER=["Ty","Lars","Ben","Austin","Josh","Christian","Richie","Spencer","Nicco","Nick"];
+const DP="1,1,J. Gibbs,0,RB1,RB1;1,2,B. Robinson,-3,RB2,RB5;1,3,J. Chase,-3,WR1,WR4;1,4,P. Nacua,-9,WR2,WR11;1,5,J. Taylor,-5,RB3,RB8;1,6,C. McCaffrey,+1,RB4,RB3;1,7,J. Cook III,-2,RB5,RB7;1,8,J. Smith-Njigba,+2,WR3,WR1;1,9,A. St. Brown,+1,WR4,WR3;1,10,C. Lamb,+3,WR5,WR2;2,10,N. Collins,-11,WR8,WR19;2,9,T. McBride,0,TE1,TE1;2,8,A. Jeanty,0,RB11,RB11;2,7,A. Brown,-56,WR7,WR63;2,6,D. Achane,-42,RB10,RB52;2,5,C. Brown,-10,RB9,RB19;2,4,O. Hampton,-14,RB8,RB22;2,3,D. Henry,-5,RB7,RB12;2,2,J. Jefferson,-14,WR6,WR20;2,1,S. Barkley,-29,RB6,RB35;3,1,B. Bowers,-2,TE2,TE4;3,2,J. Allen,-2,QB1,QB3;3,3,G. Pickens,+1,WR9,WR8;3,4,J. Love,-30,RB12,RB42;3,5,C. Olave,+4,WR10,WR6;3,6,M. Nabers,-1,WR11,WR12;3,7,K. Walker III,+4,RB13,RB9;3,8,D. London,-3,WR12,WR15;3,9,T. Etienne Jr.,-27,RB14,RB41;3,10,R. Rice,-24,WR13,WR37;4,10,Z. Flowers,+9,WR19,WR10;4,9,T. McMillan,+5,WR18,WR13;4,8,B. Irving,+11,RB17,RB6;4,7,L. McConkey,-25,WR17,WR42;4,6,E. Egbuka,-16,WR16,WR32;4,5,C. Loveland,-9,TE3,TE12;4,4,D. Smith,-8,WR15,WR23;4,3,G. Wilson,-3,WR14,WR17;4,2,J. Williams,+12,RB16,RB4;4,1,K. Williams,+2,RB15,RB13;5,1,T. Higgins,+13,WR20,WR7;5,2,D. Moore,-9,WR21,WR30;5,3,L. Jackson,-16,QB2,QB18;5,4,T. Warren,-5,TE4,TE9;5,5,B. Hall,-10,RB18,RB28;5,6,B. Tuten,+2,RB19,RB17;5,7,D. Maye,-5,QB3,QB8;5,8,D. Swift,+10,RB20,RB10;5,9,D. Adams,-11,WR22,WR33;5,10,J. Waddle,-11,WR23,WR34;6,10,J. Williams,+9,WR25,WR16;6,9,Q. Judkins,+3,RB24,RB21;6,8,D. Montgomery,-13,RB23,RB36;6,7,J. Hurts,-11,QB6,QB17;6,6,S. LaPorta,-2,TE5,TE7;6,5,T. McLaurin,-27,WR24,WR51;6,4,J. Price,-23,RB22,RB45;6,3,C. Skattebo,-4,RB21,RB25;6,2,J. Burrow,+4,QB5,QB1;6,1,J. Daniels,-6,QB4,QB10;7,1,L. Burden III,+8,WR26,WR18;7,2,P. Washington,+13,WR27,WR14;7,3,R. Stevenson,+9,RB25,RB16;7,4,T. Henderson,-22,RB26,RB48;7,5,C. Watson,+23,WR28,WR5;7,6,M. Evans,+4,WR29,WR25;7,7,R. Odunze,+8,WR30,WR22;7,8,H. Fannin Jr.,0,TE6,TE6;7,9,K. Pitts Sr.,-9,TE7,TE16;7,10,J. Warren,+12,RB27,RB15;8,10,T. Pollard,+16,RB30,RB14;8,9,S. Diggs,+13,WR34,WR21;8,8,A. Pierce,-37,WR33,WR70;8,7,M. Lloyd,-21,RB29,RB50;8,6,K. Murray,-10,QB9,QB19;8,5,J. Dart,-15,QB8,QB23;8,4,M. Harrison Jr.,-29,WR32,WR61;8,3,D. Prescott,+5,QB7,QB2;8,2,D. Metcalf,+3,WR31,WR28;8,1,J. Jacobs,-18,RB28,RB46;9,1,B. Corum,+13,RB31,RB18;9,2,D. Stribling,-47,WR35,WR82;9,3,M. Lemon,-13,WR36,WR49;9,4,R. Dowdle,-7,RB32,RB39;9,5,T. Kraft,-2,TE8,TE10;9,6,C. Tate,+11,WR37,WR26;9,7,C. Sutton,-19,WR38,WR57;9,8,G. Kittle,+6,TE9,TE3;9,9,K. Gainwell,+3,RB33,RB30;9,10,M. Wilson,+15,WR39,WR24;10,10,T. Lawrence,+6,QB12,QB6;10,9,T. Kelce,+6,TE11,TE5;10,8,M. Andrews,-5,TE10,TE15;10,7,R. White,+5,RB37,RB32;10,6,C. Williams,-1,QB11,QB12;10,5,C. Hubbard,+34,RB36,RB2;10,4,J. Brooks,-28,RB35,RB63;10,3,J. Herbert,-3,QB10,QB13;10,2,M. Pittman Jr.,-26,WR40,WR66;10,1,K. Monangai,+1,RB34,RB33;11,1,W. Robinson,+1,WR41,WR40;11,2,R. Harvey,+1,RB38,RB37;11,3,D. Samuel Sr.,+15,WR42,WR27;11,4,C. Godwin Jr.,-12,WR43,WR55;11,5,J. Dobbins,-1,RB39,RB40;11,6,Z. Charbonnet,-7,RB40,RB47;11,7,J. Meyers,+15,WR44,WR29;11,8,A. Jones Sr.,+21,RB41,RB20;11,9,I. Likely,+10,TE12,TE2;11,10,D. Goedert,-1,TE13,TE14;12,10,T. Spears,-10,RB45,RB55;12,9,K. Mitchell,-14,RB44,RB58;12,8,A. Kamara,+16,RB43,RB27;12,7,K. Shakir,+10,WR48,WR38;12,6,J. Downs,+16,WR47,WR31;12,5,B. Purdy,+9,QB13,QB4;12,4,D. Kincaid,+3,TE14,TE11;12,3,B. Thomas Jr.,-2,WR46,WR48;12,2,M. Golden,+36,WR45,WR9;12,1,J. Croskey-Merritt,+8,RB42,RB34;13,1,T. Bigsby,-11,RB46,RB57;13,2,X. Worthy,+4,WR49,WR45;13,3,R. Doubs,-23,WR50,WR73;13,4,W. Marks,+3,RB47,RB44;13,5,T. Dell,+1,WR51,WR50;13,6,K. Allen,+11,WR52,WR41;13,7,Q. Johnston,-12,WR53,WR65;13,8,T. Allgeier,+24,RB48,RB24;13,9,M. Stafford,+5,QB14,QB9;13,10,B. Nix,-12,QB15,QB27;14,10,S. Bell,-28,WR57,WR85;14,9,J. Hill,,RB51,;14,8,J. Johnson,-2,TE16,TE18;14,7,I. Pacheco,-20,RB50,RB70;14,6,K. Concepcion Jr.,+21,WR56,WR35;14,5,J. McMillan,-28,WR55,WR83;14,4,J. Mason,+6,RB49,RB43;14,3,P. Mahomes,+11,QB16,QB5;14,2,J. Addison,+7,WR54,WR47;14,1,J. Ferguson,-5,TE15,TE20".split(";").map(x=>{const [r,pk,n,v,a,b]=x.split(",");return {r:+r,pk:+pk,n,v:v===""?null:+v,a,b}});
+const cell={};for(const d of DP){const col=d.r%2?d.pk-1:10-d.pk;cell[d.r+"-"+col]=d;}
+let bh=`<div></div>`+DORDER.map(o=>`<div class="h">${esc(o)}</div>`).join("");
+for(let r=1;r<=14;r++){bh+=`<div class="rn">${r}</div>`;
+ for(let c=0;c<10;c++){const d=cell[r+"-"+c];const v=d.v;
+  const bg=v==null?"var(--card)":v>0?`color-mix(in oklab,#2f8a4f ${Math.min(80,10+v*2.2)}%,var(--card))`:v<0?`color-mix(in oklab,var(--red) ${Math.min(80,10-v*1.6)}%,var(--card))`:"var(--card)";
+  const fg=v!=null&&Math.abs(v)>=20?"#fff":"var(--ink)";
+  bh+=`<div class="pk" style="background:${bg};color:${fg}" title="${esc(d.n)}, pick ${d.r}.${d.pk}"><b>${esc(d.n)}</b><span><small>${d.r}.${d.pk}</small><em>${v==null?"—":(v>0?"+":"")+v}</em></span><span><small>${d.a}→${d.b||"no finish yet"}</small></span></div>`;}}
+$("dboard").innerHTML=bh;
+const FULL0={};const SB=(id,rows,neg)=>{$(id).innerHTML=`<thead><tr><th>Pick</th><th>Player</th><th class="num">Drafted → finished</th><th class="num">Pts</th><th class="num">Value</th></tr></thead><tbody>`+rows.map(r=>`<tr><td class="num">#${r[0]}</td><td class="tm"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></td><td class="num">${r[3]} → ${r[4]}</td><td class="num">${r[5].toFixed(1)}</td><td class="num" style="color:${neg?"var(--red)":"#2f8a4f"};font-weight:700">${r[6]>0?"+":""}${r[6]}</td></tr>`).join("")+"</tbody>"};
+Object.assign(FULL0,{"M. Golden":"Matthew Golden","C. Hubbard":"Chuba Hubbard","C. Watson":"Christian Watson","A. Jones Sr.":"Aaron Jones Sr.","T. Pollard":"Tony Pollard","T. Higgins":"Tee Higgins","P. Washington":"Parker Washington","B. Corum":"Blake Corum","J. Williams":"Javonte Williams","J. Warren":"Jaylen Warren"});
+{const ok=DP.filter(d=>d.v>0&&d.b&&+d.b.replace(/\D/g,"")<=20).sort((a,b)=>b.v-a.v);const cut=ok[7].v;const S=ok.filter(d=>d.v>=cut);
+ $("steals").innerHTML=`<thead><tr><th>Pick</th><th>Player</th><th class="num">Round</th><th class="num">Drafted → finished</th><th class="num">Value</th></tr></thead><tbody>`+S.map(d=>{const col=d.r%2?d.pk-1:10-d.pk;return `<tr><td class="num">#${(d.r-1)*10+d.pk}</td><td class="tm"><b>${esc(FULL0[d.n]||d.n)}</b><small>${esc(DORDER[col])}</small></td><td class="num">${d.r}.${d.pk}</td><td class="num">${d.a} → ${d.b}</td><td class="num" style="color:#2f8a4f;font-weight:700">+${d.v}</td></tr>`}).join("")+"</tbody>";}
+const FULL={"A. Brown":"A.J. Brown","D. Achane":"De'Von Achane","J. Love":"Jeremiyah Love","S. Barkley":"Saquon Barkley","T. Etienne Jr.":"Travis Etienne Jr.","L. McConkey":"Ladd McConkey","R. Rice":"Rashee Rice","E. Egbuka":"Emeka Egbuka","L. Jackson":"Lamar Jackson","J. Jefferson":"Justin Jefferson"};
+{const early=DP.filter(d=>d.r<=5&&d.v!=null).sort((a,b)=>a.v-b.v);const cut=early[7].v;const B=early.filter(d=>d.v<=cut);
+ $("busts").innerHTML=`<thead><tr><th>Pick</th><th>Player</th><th class="num">Round</th><th class="num">Drafted → finished</th><th class="num">Value</th></tr></thead><tbody>`+B.map(d=>{const col=d.r%2?d.pk-1:10-d.pk;return `<tr><td class="num">#${(d.r-1)*10+d.pk}</td><td class="tm"><b>${esc(FULL[d.n]||d.n)}</b><small>${esc(DORDER[col])}</small></td><td class="num">${d.r}.${d.pk}</td><td class="num">${d.a} → ${d.b}</td><td class="num" style="color:var(--red);font-weight:700">${d.v}</td></tr>`}).join("")+"</tbody>";}
+
+
+// ---------- Carrying: [owner, [p1,share],[p2,share],[p3,share]]
+const CR=[["Ty",["Jahmyr Gibbs",20.9],["Trevor Lawrence",12.9],["Tee Higgins",11.7]],["Nick",["CeeDee Lamb",20.3],["Kyren Williams",12.2],["Jayden Daniels",11.9]],["Nicco",["Joe Burrow",18.5],["Javonte Williams",15.3],["Amon-Ra St. Brown",15.0]],["Spencer",["Dak Prescott",16.9],["Jaxon Smith-Njigba",16.9],["Derrick Henry",12.2]],["Christian",["Christian McCaffrey",16.7],["Brock Purdy",13.8],["Malik Nabers",11.3]],["Richie",["James Cook III",16.2],["Kenneth Walker III",15.4],["Drake Maye",14.3]],["Austin",["Puka Nacua",15.9],["Tyler Warren",7.9],["Jordan Love",7.7]],["Josh",["Jonathan Taylor",15.4],["Christian Watson",15.0],["Chris Olave",14.0]],["Lars",["Josh Allen",15.3],["Trey McBride",13.9],["Bijan Robinson",13.4]],["Ben",["Bucky Irving",14.9],["Ja'Marr Chase",14.6],["Ashton Jeanty",13.7]]];
+const CC=["#c43c12","#e8812c","#f3bd78"];
+CR.sort((a,b)=>(b[1][1]+b[2][1]+b[3][1])-(a[1][1]+a[2][1]+a[3][1]));
+$("carrylist").innerHTML=CR.map(r=>{const t3=r[1][1]+r[2][1]+r[3][1];
+ return `<div class="cr"><div class="top"><b>${esc(r[0])}</b><span>Top 3: ${t3.toFixed(1)}%</span></div>
+ <div class="stk" role="img" aria-label="${esc(r[0])}: ${r.slice(1).map(x=>esc(x[0])+" "+x[1]+"%").join(", ")}, rest ${(100-t3).toFixed(1)}%">${r.slice(1).map((x,k)=>`<i style="width:${x[1]}%;background:${CC[k]}"></i>`).join("")}</div>
+ <div class="who">${r.slice(1).map((x,k)=>`<span><i class="sw" style="background:${CC[k]}"></i><em>${esc(x[0])}</em> ${x[1].toFixed(1)}%</span>`).join("")}</div></div>`}).join("");
+// share leaders: [player, pos, nfl, owner, starts, top weeks, pts, share]
+const SL="Jahmyr Gibbs,RB,DET,Ty,11,7,329.4,20.9;CeeDee Lamb,WR,DAL,Nick,12,6,272.6,20.3;Joe Burrow,QB,CIN,Nicco,11,4,271.3,18.5;Dak Prescott,QB,DAL,Spencer,12,4,263.3,16.9;Jaxon Smith-Njigba,WR,SEA,Spencer,10,4,263.2,16.9;Christian McCaffrey,RB,SF,Christian,11,3,246.3,16.7;James Cook III,RB,BUF,Richie,11,2,206.8,16.2;Puka Nacua,WR,LAR,Austin,7,4,173.6,15.9;Jonathan Taylor,RB,IND,Josh,12,5,205.5,15.4;Kenneth Walker III,RB,KC,Richie,8,5,196.4,15.4;Javonte Williams,RB,DAL,Nicco,12,3,224.7,15.3;Josh Allen,QB,BUF,Lars,10,5,225.9,15.3;Christian Watson,WR,GB,Josh,11,4,200.1,15.0;Amon-Ra St. Brown,WR,DET,Nicco,11,0,219.7,15.0;Bucky Irving,RB,TB,Ben,11,2,207.8,14.9;Ja'Marr Chase,WR,CIN,Ben,11,3,204.4,14.6;Drake Maye,QB,NE,Richie,10,3,182.2,14.3;Chris Olave,WR,NO,Josh,11,1,186.5,14.0;Trey McBride,TE,ARI,Lars,12,1,205.0,13.9;Brock Purdy,QB,SF,Christian,9,3,204.1,13.8;Ashton Jeanty,RB,LV,Ben,12,2,191.4,13.7;Bijan Robinson,RB,ATL,Lars,10,2,197.7,13.4;George Pickens,WR,DAL,Ben,11,1,183.3,13.1;Trevor Lawrence,QB,JAX,Ty,11,1,203.1,12.9;Kyren Williams,RB,LAR,Nick,10,0,164.3,12.2;Derrick Henry,RB,BAL,Spencer,12,1,190.0,12.2;Jayden Daniels,QB,WAS,Nick,9,1,160.1,11.9;Tee Higgins,WR,CIN,Ty,11,2,183.7,11.7;Malik Nabers,WR,NYG,Christian,11,1,167.4,11.3;Chuba Hubbard,RB,CAR,Christian,8,1,157.1,10.6".split(";").map(x=>x.split(","));
+$("shares").innerHTML=`<thead><tr><th class="rk">#</th><th class="tm">Player</th><th>Owner</th><th class="num">Starts</th><th class="num">Top weeks</th><th class="num">Pts</th><th class="num">Share</th></tr></thead><tbody>`+
+ SL.map((r,i)=>`<tr><td class="rk">${i+1}</td><td class="tm"><b>${esc(r[0])}</b><small>${r[1]} · ${r[2]}</small></td><td>${esc(r[3])}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td><td class="num">${(+r[6]).toFixed(1)}</td><td class="num"><b>${(+r[7]).toFixed(1)}%</b></td></tr>`).join("")+"</tbody>";
+
+
+// ---------- Decision trees (ladder: each question has one result and one next question)
+function drawTree(id,spec){
+ const box=$(id);if(!box)return;
+ const draw=()=>{const W=box.clientWidth;if(!W)return;
+  const nw=Math.min(170,Math.max(100,W*0.29));
+  // positions as fractions; rows: 0 Q1, 1 leaf+Q2, 2 leaf+Q3, 3 two leaves
+  const P=[[0,.36],[1,.16],[1,.6],[2,.36],[2,.78],[3,.5],[3,.86]];
+  const N=[spec.q[0],spec.leaf[0],spec.q[1],spec.leaf[1],spec.q[2],spec.leaf[2],spec.leaf[3]];
+  const E=[[0,1,spec.e[0]],[0,2,spec.e[1]],[2,3,spec.e[2]],[2,4,spec.e[3]],[4,5,spec.e[4]],[4,6,spec.e[5]]];
+  box.innerHTML="";const els=N.map((n,i)=>{const d=document.createElement("div");d.className="nd "+(n.c?"lf "+n.c:"qq");d.textContent=n.t;d.style.width=nw+"px";box.appendChild(d);return d;});
+  const rowH=[0,0,0,0];els.forEach((d,i)=>{rowH[P[i][0]]=Math.max(rowH[P[i][0]],d.offsetHeight)});
+  const gap=46,rowY=[];let y=0;for(let r=0;r<4;r++){rowY[r]=y;y+=rowH[r]+gap;}
+  const X=i=>Math.min(W-nw/2,Math.max(nw/2,P[i][1]*W));
+  els.forEach((d,i)=>{d.style.left=X(i)+"px";d.style.top=rowY[P[i][0]]+"px";});
+  box.style.height=(y-gap)+"px";
+  let svg=`<svg aria-hidden="true">`;
+  for(const [a,b] of E){const x1=X(a),y1=rowY[P[a][0]]+els[a].offsetHeight,x2=X(b),y2=rowY[P[b][0]];const my=(y1+y2)/2;
+   svg+=`<path d="M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>`;}
+  svg+="</svg>";box.insertAdjacentHTML("afterbegin",svg);
+  for(const [a,b,lab] of E){const x1=X(a),y1=rowY[P[a][0]]+els[a].offsetHeight,x2=X(b),y2=rowY[P[b][0]];
+   box.insertAdjacentHTML("beforeend",`<span class="yn ${lab==="Yes"?"y":"n"}" style="left:${(x1+x2)/2}px;top:${(y1+y2)/2}px">${lab}</span>`);}
+ };
+ const ro=new ResizeObserver(draw);ro.observe(box);draw();if(document.fonts)document.fonts.ready.then(draw);
+}
+drawTree("tree1",{q:[{t:"Did Josh beat Nicco?"},{t:"Did Ben beat Spencer?"},{t:"Did Josh outscore Ben by 64+?"}],
+ leaf:[{t:"Josh is in",c:"g"},{t:"Josh is in",c:"g"},{t:"Josh is in",c:"g"},{t:"Ben is in",c:"bl"}],e:["Yes","No","No","Yes","Yes","No"]});
+drawTree("tree2",{q:[{t:"Did Ty beat Lars?"},{t:"Did Spencer beat Ben?"},{t:"Did Spencer outscore Ty by 18.3+?"}],
+ leaf:[{t:"Ty #1\nSpencer #2",c:"g"},{t:"Ty #1\nSpencer #2",c:"g"},{t:"Spencer #1\nTy #2",c:"bl"},{t:"Ty #1\nSpencer #2",c:"g"}],e:["Yes","No","No","Yes","Yes","No"]});
+// ---------- History (all data copied from Fantasy Genius, Dec 2, 2026)
+const HY=[2017,2018,2019,2020,2021,2022,2023,2024,2025];
+// [owner, team, titles, playoff apps (FG APP), seasons, reg W, reg L, reg win% (FG), finishes 2017..2025 (FG "#N of 10"; 0 = not in league)]
+// PWR-DATA-START
+const PWR={"Lars":"56.7%","Ty":"57.4%","Josh":"43.9%","Nick":"56.8%","Jesse":"37.4%","Austin":"48.1%","Nicco":"46.8%","Ben":"53.5%","Christian":"50.0%","Ryan":"41.5%","Spencer":"44.4%","Richie":"45.2%"};
+// PWR-DATA-END
+const HO=[["Lars","Moore Allen plz",4,7,9,71,58,"55.0%",[2,1,1,1,3,1,4,9,6]],["Ty","The Prince's Burden",1,5,9,78,51,"60.5%",[5,2,2,3,7,6,3,1,10]],["Nick","Rice, Rice, Baby",1,6,9,70,59,"54.3%",[1,3,9,4,5,2,2,8,3]],["Ben","Benny an the JJetts",1,6,9,70,59,"54.3%",[4,5,4,10,2,3,1,3,8]],["Austin","Tanking For Jeremiah",1,5,9,70,59,"54.3%",[3,7,7,9,1,4,7,4,4]],["Christian","Miles college fund",1,3,9,66,63,"51.2%",[8,4,5,7,8,5,6,2,1]],["Nicco","Stop Step Burrow",0,1,8,50,66,"43.1%",[10,8,0,6,6,7,5,5,2]],["Spencer","Spenny and the jets",0,2,7,51,52,"49.5%",[0,0,10,2,4,8,10,10,9]],["Josh","Straight Outta Caleb",0,0,9,58,71,"45.0%",[6,10,6,5,10,10,9,7,5]],["Ryan","Big ben Touches TDs",0,0,3,16,23,"41.0%",[9,6,8,0,0,0,0,0,0]],["Richie","Walker Maye be Cookin",0,1,7,39,64,"37.9%",[0,0,3,8,9,9,8,6,7]],["Jesse","Return of The (Marlon) Mack",0,0,2,6,20,"23.1%",[7,9,0,0,0,0,0,0,0]]];
+const ACTIVE=["Ty","Lars","Ben","Nick","Austin","Christian","Nicco","Josh","Spencer","Richie"];
+// playoff record, semifinals + finals only: champion 2-0, runner-up 1-1, 3rd/4th 0-1
+for(const o of HO){let w=0,l=0;for(const f of o[8]){if(f===1)w+=2;else if(f===2){w++;l++}else if(f===3||f===4)l++;}o.pw=w;o.pl=l;}
+const TIER={"Lars":"Putin Tier","Ty":"Sean McVay Tier","Nick":"Sean McVay Tier","Ben":"Final Four Tom Izzo Tier","Austin":"Mike McCarthy / Father of One Tier","Christian":"Mike McCarthy / Father of One Tier","Josh":"Small-market teams","Spencer":"Small-market teams","Nicco":"Small-market teams","Richie":"Future uncertain","Ryan":"Relegated","Jesse":"Relegated"};
+const TIERINFO={"Putin Tier":{"tags":["Literally runs the league."],"status":"","paras":[{"who":"Lars","text":"4 is not a lucky number for him. He came out of the gate with 4 straight title games, and after losing the first he ripped off 3 straight wins. Patrick Mahomes-esque. Those regular seasons were nothing fancy: two 7-win years and an 8-win year, with power ranks of 4, 4 and 3. He still won 6 straight playoff games."},{"text":"The champagne finally got to him, and Austin's powerhouse roster ended the streak in '21. That clearly pissed him off. He came back with the No. 1 power team, won 11 games and took his fourth title. Then a squeak into the playoffs, an exit, and a bust in '24 (9th in power). The last two teams ranked 2nd and 3rd in power and still missed the playoffs. The bounces stopped."},{"text":"He'll keep reaching for Josh Allen and Stefon Diggs, and you can't really say s*** about it. He builds his team to win in December, and it's up to the league to catch up."}]},"Sean McVay Tier":{"tags":["It feels like there should be more here"],"status":"","paras":[{"text":"Wondering why Larson has 4 titles? Look no further than Ty and the bright lights. He's 0-3 against Lars in the playoffs and 0-2 in title games, and people forget it. Nick is 2-1 against the goat (1-1 in finals), but both are 1-2 in the big game and still waiting to catch him. Together they've played in 6 of the 9 title games, and Ty is chasing his fourth."},{"text":"The lack of finishing is glaring. Ty (6) and Nick (4) have 10 podium-worthy seasons between them and just one cellar season each."}]},"Mike McCarthy / Father of One Tier":{"tags":["Is this good? What am I looking at?","Their focus lies elsewhere"],"status":"Christian: Active. Austin: Probable","paras":[{"text":"Yes, they're title winners. Christian is fresh off a championship, and Austin's '21 team is widely considered the most dominant of the era. But look at the metrics. These two sit 1 and 2 in net luck wins: Austin +9, Christian +6. The matchups have gone their way. Since the start of Trump's first term, Christian has had just one podium-worthy season (you may not hear it over his \"look at points for\"). Austin has three, though the dookey he left behind this year makes that hard to remember. The champagne has to be pretty flat by now."},{"text":"Lastly, these knuckleheads have combined for 8 cellar seasons."}]},"Small-market teams":{"tags":["They are an integral part of this league.","3 Playoff appearances between them, we could double it this year."],"status":"","paras":[{"who":"Josh","text":"When I found out Josh hadn't made the playoffs in his career, I couldn't believe it. \"When did Josh join the league?\" Turns out he's a founding member. This could be his year, and he's holding on by a thread. The power numbers say he should be settling in for his fifth cellar season (8th this year). The results say otherwise: he's got both hands back on the 4 seed after beating an Austin team that tried its best. Win and he's in. Somehow he's won 3 games this year with a below-median score. He isn't planning to waste it, and we're all pulling for him."},{"who":"Nicco","text":"In his first year he did the impossible: a 6-game and a 7-game losing streak in the same season. Year two was vastly improved, with 5 wins, but not enough to avoid an offer he couldn't refuse to take a year off. A rejuvenated Nicco came back with two more 5-win seasons, then a 4-9 campaign. Then the switch. Two 7-6 seasons left him just out of the playoffs ('23 is the best-rated team ever to miss the postseason). He didn't complain. Last year he took his blue-collar boys within 12.5 points of a championship, and now he's back in the playoffs. Nobody wants to step in front of the Italian Stallion once it gets moving."},{"who":"Spencer","text":"Joined in the league's third year and made the playoffs in '20 and '21. It looked like we'd found the guy to elevate the league. Then came three straight basement finishes, and last year he muscled out 5 wins. This year he's built a wagon: 10-2 and a shot at the 1 seed. He led the league in points for most of the year and has been the top manager, making the right calls on game day. We're all excited for a new-look playoffs, and wondering what Spencer gets next year."}]},"Final Four Tom Izzo Tier":{"tags":["Why is Ben not in the same tier as Ty and Nick?"],"status":"","paras":[{"text":"Fair question. He has the same number of titles, more playoff trips than Ty (6 to 5), the same 70 wins as Nick, and nobody has more podium-worthy seasons (6)."},{"text":"Too bad I just don't like him. That, and three cellar seasons. Somehow he still wins 5 to 9 games every year. Mr. Consistent goes about his business and gives you a nice \"F*** off, you won't screw me, buddy\" before the trade offer is out of your mouth."},{"text":"His run from '21 to '24 finally got him a title. (Keep reading. You'll learn we pretty much hand them out.) The last reason he sits below two clearly better organizations is his playoff record: twice in 6 trips he's made it past the first round. Peeing down the leg is one thing. But honestly, if he gets into the playoffs this weekend, we could be in serious trouble."}]},"Future uncertain":{"tags":[],"status":"","paras":[{"text":"In Richie's first year, he had the top power-rated team in the league. Since then he has one winning season, a 7-6 in '24. We all smile when we see Richie on the schedule, but I didn't know it was this bad, and the luck hasn't helped: he's about 5 wins below what his scoring predicts, the worst in the league."},{"text":"The most interesting thing I found: from '21 to '24, he and Josh met in the last week of the regular season and again in the consolation bracket, and Richie went 6-2. Given the rivalry, we're taking suggestions for what trophy they'll battle for. Otherwise, there's not much to say. He's not getting better or worse, and you can't blame the kid for trying. He's won 7 of 15 against Lars and 8 of 17 against Christian, and outscored both, plus Ben, along the way. Some of that is skewed by consolation games, but good on him for taking advantage. We love you, Richie. Keep up the good work."}]}};
+const hsort=[...HO].sort((a,b)=>b[2]-a[2]||b[5]-a[5]||(b[5]/(b[5]+b[6]))-(a[5]/(a[5]+a[6])));
+const key=o=>o[2]+"|"+o[5]+"|"+o[6];
+const COLH=`<tr class="colh"><th class="tm">Owner</th><th class="num">Titles</th><th class="num">Reg. season</th><th class="num">Win %</th><th class="num">Power %</th><th class="num">Playoff trips</th><th class="num">Playoff record</th></tr>`;
+$("hrankt").innerHTML=`<thead class="sr"><tr><th class="tm">Owner</th><th class="num">Titles</th><th class="num">Reg. season</th><th class="num">Win %</th><th class="num">Power %</th><th class="num">Playoff trips</th><th class="num">Playoff record</th></tr></thead><tbody>`+
+ hsort.map((o,i)=>{
+  const tn=TIER[o[0]]||"Former owners",prev=i?TIER[hsort[i-1][0]]||"Former owners":null,next=i<hsort.length-1?TIER[hsort[i+1][0]]||"Former owners":null,inf=TIERINFO[tn]||{tags:[],status:"",paras:[]};
+  const tid="t"+Object.keys(TIERINFO).concat([tn]).indexOf(tn),per=inf.paras.length>0&&inf.paras.every(q=>q.who),has=per?inf.paras.some(q=>q.who===o[0]):inf.paras.length>0;
+  const head=prev!==tn?`<tr class="tier"><td colspan="7"><span class="tnm">${esc(tn)}</span>${inf.tags.map(t=>`<em class="ttag">\u201c${esc(t)}\u201d</em>`).join("")}${inf.status?`<span class="tst"><b>Status</b> ${esc(inf.status)}</span>`:""}</td></tr>${COLH}`:"";
+  const body=(qs)=>qs.map(q=>`<p>${q.who&&!per?`<b>${esc(q.who)}:</b> `:""}${esc(q.text)}</p>`).join("");
+  const note=has&&(per||next!==tn)?`<tr class="tnote" data-t="${tid}"${per?` data-o="${esc(o[0])}"`:""} hidden><td colspan="7">${body(per?inf.paras.filter(q=>q.who===o[0]):inf.paras)}</td></tr>`:"";
+  const zc=tn==="Relegated"?"rl":tn==="Future uncertain"?"rz":"",zl=tn==="Relegated"?"Relegated":tn==="Future uncertain"?"Relegation zone":"";
+  return head+`<tr class="own${has?" has":""}${zc?" "+zc:""}" data-t="${tid}" data-o="${esc(o[0])}"${has?` tabindex="0" role="button" aria-expanded="false"`:""}><td class="tm"><b>${esc(o[0])}</b>${zl?`<em class="zl">${zl}</em>`:""}</td><td class="num"><b>${o[2]}</b></td><td class="num">${o[5]}-${o[6]}</td><td class="num">${o[7]}</td><td class="num">${PWR[o[0]]||"\u2014"}</td><td class="num">${o[3]}</td><td class="num">${o.pw}-${o.pl}</td></tr>`+note}).join("")+"</tbody>";
+{const tb=$("hrankt");
+ const open=tr=>{const t=tr.dataset.t,o=tr.dataset.o;const notes=[...tb.querySelectorAll("tr.tnote")];const want=notes.find(n=>n.dataset.t===t&&(!n.dataset.o||n.dataset.o===o));if(!want)return;const was=!want.hidden;
+  notes.forEach(n=>n.hidden=true);tb.querySelectorAll("tr.own").forEach(r=>{r.classList.remove("on");r.setAttribute&&r.hasAttribute("aria-expanded")&&r.setAttribute("aria-expanded","false")});
+  if(!was){want.hidden=false;tr.classList.add("on");tr.setAttribute("aria-expanded","true");}};
+ tb.addEventListener("click",e=>{const tr=e.target.closest("tr.own.has");if(tr)open(tr);});
+ tb.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const tr=e.target.closest("tr.own.has");if(tr){e.preventDefault();open(tr);}});}
+const cellF=f=>f===0?`<td class="no">—</td>`:f===1?`<td style="background:var(--gold);color:#0a1929" title="Champion">1</td>`:f===2?`<td style="background:color-mix(in oklab,var(--blue) 75%,var(--card));color:#f6f8fc" title="Runner-up">2</td>`:f<=4?`<td style="background:color-mix(in oklab,var(--blue) 35%,var(--card));color:#f6f8fc" title="Semifinal loss">SF</td>`:`<td class="no" title="Missed playoffs">·</td>`;
+$("hgrid").innerHTML=`<thead><tr><th class="tm">Owner</th>${HY.map(y=>`<th style="text-align:center">'${String(y).slice(2)}</th>`).join("")}</tr></thead><tbody>`+
+ hsort.map(o=>`<tr><td class="who">${esc(o[0])}</td>${o[8].map((f,j)=>f===0?`<td class="no">—</td>`:cellF(f)).join("")}</tr>`).join("")+"</tbody>";
+
+// Record book
+const RREG=[["Highest Team Score","208.24","Nick","—",2020,8],["Lowest Team Score","47.72","Nicco","—",2017,12],["Slugfest (highest combined)","343.64","Christian","Lars",2018,11],["Pillow Fight (lowest combined)","131.74","Austin","Ryan",2019,7],["Biggest Blowout","118.72","Nick","Josh",2020,8],["Closest Nail-Biter","0.10","Josh","Lars",2025,13],["Luckiest Win","44.52","Austin","Nicco",2018,12],["Unluckiest Loss","36.32","Nicco","Austin",2024,6],["Toughest Loss","164.76","Lars","Josh",2026,1],["Most Pathetic Win","73.98","Austin","Ryan",2019,7],["Highest-Scoring Week","1,427.08","League-wide","—",2018,4],["Lowest-Scoring Week","992.12","League-wide","—",2019,7]];
+$("hrecreg").innerHTML=`<thead><tr><th class="tm">Record</th><th class="num">Value</th><th>Holder</th><th>Opponent</th><th class="num">Year</th><th class="num">Wk</th></tr></thead><tbody>`+RREG.map(r=>`<tr><td class="tm"><b>${esc(r[0])}</b></td><td class="num"><b>${r[1]}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td></tr>`).join("")+"</tbody>";
+const strk=(id,rows)=>{$(id).innerHTML=`<thead><tr><th class="tm">Owner</th><th class="num">Year</th><th class="num">Weeks</th><th class="num">Streak</th></tr></thead><tbody>`+rows.map(r=>`<tr><td class="tm"><b>${esc(r[0])}</b>${r[4]?' <span class="bn">LIVE</span>':""}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num"><b>${r[3]}</b></td></tr>`).join("")+"</tbody>"};
+strk("hwin",[["Ty",2026,"3–12","W10",1],["Austin",2024,"2–10","W9"],["Christian",2025,"1–7","W7"],["Nick",2022,"8–14","W7"],["Spencer",2021,"4–10","W7"],["Ty",2020,"4–10","W7"],["Ty",2018,"5–11","W7"],["Nick",2023,"5–10","W6"],["Austin",2021,"5–10","W6"],["Ty",2019,"1–6","W6"]]);
+strk("hlose",[["Jesse",2018,"3–14","L12"],["Richie",2023,"3–12","L10"],["Josh",2023,"5–14","L10"],["Austin",2026,"1–8","L8"],["Richie",2020,"4–10","L7"],["Nicco",2017,"9–15","L7"],["Nicco",2017,"1–6","L6"],["Jesse",2017,"4–9","L6"],["Ben",2026,"2–6","L5"],["Nick",2026,"8–12","L5",1]]);
+const RSE=[["Most points in a season","Christian, 2018","2,386","9-6","97-38"],["Fewest points in a season","Nicco, 2017","1,572","2-13","32-103"],["Best power record in a season","Christian, 2018","71.9%","9-6","97-38"],["Worst power record in a season","Austin, 2026","17.6%","2-10","19-89"],["Best power record to miss the playoffs","Nicco, 2023","61.5%","9-6","83-52"],["Worst power record to make the playoffs","Lars, 2021","43.0%","8-7","58-77"],["Worst power record by a champion","Christian, 2025","56.3%","12-3","76-59"],["Best power record without winning it all","Christian, 2018","71.9%","9-6","97-38"],["Luckiest season by luck index","Christian, 2025","+23.7","12-3","76-59"],["Unluckiest season by luck index","Josh, 2022","-25.9","4-11","71-64"]];
+$("hseas").innerHTML=`<thead><tr><th class="tm">Record</th><th>Team</th><th class="num">Value</th><th class="num">W-L</th><th class="num">Power W-L</th></tr></thead><tbody>`+RSE.map(r=>`<tr><td class="tm"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="num"><b>${r[2]}</b></td><td class="num">${r[3]}</td><td class="num">${r[4]}</td></tr>`).join("")+"</tbody>";
+
+// Rivalries (FG filters: Active owners, 10+ matchups)
+// [card, headline value, A, B, A wins, B wins, A pts, B pts, A ppg, B ppg, A longest W, B longest W, current streak]
+const RC=[["Most lopsided","83.0%","Nick","Nicco",10,2,"1,687","1,443","140.6","120.2","W10","W2","W2 Nicco"],["Closest rivalry","15.0 avg margin","Lars","Richie",8,7,"1,898","2,005","126.5","133.6","W4","W3","W3 Richie"],["Top scorer","164.0 avg pf","Lars","Spencer",9,3,"1,968","1,765","164.0","147.1","W4","W1","W1 Spencer"],["Longest active streak","8 straight","Christian","Nick",11,6,"2,409","2,198","141.7","129.3","W8","W4","W8 Christian"]];
+$("hrcards").innerHTML=RC.map(c=>`<div class="rc"><div class="t"><span>${c[0]}</span><span>${c[1]}</span></div><div class="vs"><b>${esc(c[2])}</b><span>${c[4]}–${c[5]}</span><b>${esc(c[3])}</b></div><div class="st"><span>${c[6]}</span><span>Pts</span><span>${c[7]}</span><span>${c[8]}</span><span>PPG</span><span>${c[9]}</span><span>${c[10]}</span><span>Longest W</span><span>${c[11]}</span></div><div class="t" style="margin-top:8px;text-transform:none"><span>Current streak</span><span>${esc(c[12])}</span></div></div>`).join("");
+const MO=["Ty","Lars","Ben","Nick","Austin","Christian","Nicco","Josh","Spencer","Richie"];
+const MX={Ty:"|8-8|12-8|9-8|8-3|7-7|11-4|10-9|9-6|7-3|81-56",Lars:"8-8||8-5|10-8|9-10|13-6|6-6|8-9|9-3|8-7|79-62",Ben:"8-12|5-8||9-7|6-10|8-5|8-9|12-5|10-5|6-4|72-65",Nick:"8-9|8-10|7-9||10-7|6-11|10-2|7-5|7-8|9-4|72-65",Austin:"3-8|10-9|10-6|7-10||10-10|8-6|7-7|6-4|11-7|72-67",Christian:"7-7|6-13|5-8|11-6|10-10||7-6|11-5|6-5|9-8|72-68",Nicco:"4-11|6-6|9-8|2-10|6-8|6-7||10-7|5-9|8-2|56-68",Josh:"9-10|9-8|5-12|5-7|7-7|5-11|7-10||8-6|6-8|61-79",Spencer:"6-9|3-9|5-10|8-7|4-6|5-6|9-5|6-8||—|46-60",Richie:"3-7|7-8|4-6|4-9|7-11|8-9|2-8|8-6|—||43-64"};
+$("hmatrix").innerHTML=`<thead><tr><th class="tm">Owner</th>${MO.map(o=>`<th class="num">${esc(o)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>`+
+ MO.map(m=>{const v=MX[m].split("|");return `<tr><td class="tm"><b>${esc(m)}</b></td>${v.map((x,j)=>{if(j===10)return `<td class="num"><b>${x}</b></td>`;if(!x||x==="—")return `<td class="c" style="color:var(--mute)">${x?"—":""}</td>`;const [w,l]=x.split("-").map(Number);const d=(w-l)/(w+l);const a=Math.round(Math.abs(d)*120);return `<td class="c" data-a="${esc(m)}" data-b="${esc(MO[j])}" style="background:color-mix(in oklab,${d>0?"#2f8a4f":"var(--red)"} ${Math.min(70,a)}%,var(--card));color:${a>45?"#fff":"var(--ink)"}">${x}</td>`}).join("")}</tr>`}).join("")+"</tbody>";
+// Owners: active only
+const ROD={Lars:[["Stefon Diggs","WR","2019–2026 · 6 seasons",67,"1,093.9"],["Josh Allen","QB","2020–2026 · 4 seasons",51,"1,191.0"]],Ty:[["David Montgomery","RB","2019–2024 · 4 seasons",39,"570.0"],["Jameson Williams","WR","2024–2026 · 3 seasons",17,"175.7"]],Nick:[["Amari Cooper","WR","2019–2024 · 4 seasons",53,"726.7"],["Mark Andrews","TE","2019–2024 · 4 seasons",44,"537.5"]],Ben:[["Josh Jacobs","RB","2019–2025 · 4 seasons",45,"716.9"],["Austin Ekeler","RB","2018–2023 · 4 seasons",35,"618.2"]],Austin:[["Dallas Goedert","TE","2019–2024 · 4 seasons",18,"179.9"],["Cooper Kupp","WR","2021–2022 · 2 seasons",25,"614.3"]],Christian:[["Tony Pollard","RB","2021–2023 · 3 seasons",22,"322.0"],["Aaron Jones Sr.","RB","2018–2024 · 3 seasons",40,"677.0"]],Nicco:[["Michael Pittman Jr.","WR","2022–2026 · 4 seasons",38,"500.8"],["Alvin Kamara","RB","2021–2025 · 3 seasons",38,"569.9"]],Spencer:[["Rhamondre Stevenson","RB","2023–2025 · 3 seasons",30,"350.2"],["Justin Herbert","QB","2022–2026 · 3 seasons",16,"239.1"]],Josh:[["Jakobi Meyers","WR","2020–2024 · 3 seasons",22,"240.2"],["Zach Ertz","TE","2018–2025 · 3 seasons",32,"495.9"]],Richie:[["Joe Burrow","QB","2021–2024 · 4 seasons",38,"785.7"],["T.J. Hockenson","TE","2019–2023 · 4 seasons",31,"371.9"]]};
+const vsOf=m=>{const v=MX[m].split("|");return MO.map((o,j)=>[o,v[j]]).filter(([o,x])=>o!==m&&x&&x!=="—").map(([o,x])=>{const [w,l]=x.split("-").map(Number);return {o,x,p:w/(w+l)}})};
+$("hocards").innerHTML=hsort.filter(o=>ACTIVE.includes(o[0])).map(o=>{const vs=vsOf(o[0]).sort((a,b)=>b.p-a.p);const best=vs[0],worst=vs[vs.length-1];
+ const strip=o[8].map((f,j)=>{const lab=f===0?"—":f===1?"C":f===2?"2":f<=4?"SF":"·";const bg=f===1?"var(--gold)":f===2?"color-mix(in oklab,var(--blue) 75%,var(--card))":(f===3||f===4)?"color-mix(in oklab,var(--blue) 35%,var(--card))":"var(--bg)";const fg=f===1?"#0a1929":(f>=2&&f<=4)?"#f6f8fc":"var(--mute)";return `<i style="background:${bg};color:${fg}" title="${HY[j]}">${lab}</i>`}).join("");
+ return `<div class="oc"><div class="och"><h3>${esc(o[0])}</h3><span class="tn">${o[4]} seasons</span></div>
+ <div class="nums"><div><b>${o[2]}</b><small>Titles</small></div><div><b>${o[3]}</b><small>Playoffs</small></div><div><b>${o[5]}-${o[6]}</b><small>Reg. season</small></div><div><b>${o.pw}-${o.pl}</b><small>Playoff rec.</small></div></div>
+ <div class="strip">${strip}</div>
+ <div class="pair"><div class="pi"><small>Best vs</small><b>${esc(best.o)}</b><em>${best.x}</em></div><div class="pi"><small>Toughest vs</small><b>${esc(worst.o)}</b><em>${worst.x}</em></div></div>
+ <div class="pair">${ROD[o[0]].map(r=>`<div class="pi"><small>Ride or die</small><b>${esc(r[0])}</b><span>${esc(r[1])} · ${r[3]} starts · ${r[4]} pts</span></div>`).join("")}</div></div>`}).join("");
+
+// Player history
+const ptab=(title,head,rows)=>`<div><h4>${title}</h4><div class="scroll"><table><thead><tr>${head.map((h,i)=>`<th${i>=2?' class="num"':(i===0?' class="tm"':"")}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div></div>`;
+const TP={Overall:[["1","Tyreek Hill","WR","Nick",2020,12,"57.9"],["2","Alvin Kamara","RB","Ty",2020,16,"56.2"],["3","Ja'Marr Chase","WR","Lars",2021,17,"55.6"],["T4","Jahmyr Gibbs","RB","Christian",2025,12,"55.4"],["T4","Ja'Marr Chase","WR","Austin",2024,10,"55.4"]],
+ QB:[["1","Josh Allen","","Christian",2024,14,"51.9"],["2","Trevor Lawrence","","Christian",2025,15,"44.3"],["3","Aaron Rodgers","BN","Nick",2019,7,"43.8"],["4","Aaron Rodgers","","Austin",2018,16,"42.9"],["5","Justin Herbert","","Christian",2021,5,"42.8"]],
+ RB:[["1","Alvin Kamara","","Ty",2020,16,"56.2"],["2","Jahmyr Gibbs","","Christian",2025,12,"55.4"],["3","Joe Mixon","","Austin",2022,9,"55.1"],["4","Jonathan Taylor","","Josh",2021,11,"53.4"],["5","Jonathan Taylor","","Austin",2025,10,"49.6"]],
+ WR:[["1","Tyreek Hill","","Nick",2020,12,"57.9"],["2","Ja'Marr Chase","","Lars",2021,17,"55.6"],["3","Ja'Marr Chase","","Austin",2024,10,"55.4"],["4","Will Fuller V","","Austin",2019,5,"53.7"],["5","Tyler Lockett","","Austin",2020,7,"53.0"]],
+ TE:[["1","Kyle Pitts Sr.","BN","Nicco",2025,15,"45.6"],["2","Darren Waller","","Josh",2020,13,"45.0"],["3","Brock Bowers","","Lars",2025,9,"43.3"],["4","Mark Andrews","","Ben",2021,5,"41.7"],["5","Taysom Hill","","Richie",2024,11,"41.5"]]};
+$("htopperf").innerHTML=Object.entries(TP).map(([k,rows])=>ptab(k,["Player","Owner","Year","Wk","Pts"],rows.map(r=>`<tr><td class="tm"><b>${r[0]}. ${esc(r[1])}</b>${k==="Overall"?` <small style="display:inline">${r[2]}</small>`:""}${r[2]==="BN"?'<span class="bn" title="Scored on the bench">BENCH</span>':""}</td><td>${esc(r[3])}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td><td class="num"><b>${r[6]}</b></td></tr>`))).join("")+`<p class="note" style="grid-column:1/-1">BENCH means the points were scored on the bench. Top performances include all postseason weeks, consolation games too, as Fantasy Genius lists them.</p>`;
+const CS={QB:[["Lamar Jackson","Ty",30,"26.48","794"],["Josh Allen","Lars",51,"23.35","1,191"],["Patrick Mahomes","Austin",22,"23.27","512"],["Josh Allen","Austin",20,"22.69","454"],["Aaron Rodgers","Nicco",28,"22.55","631"]],
+ RB:[["Christian McCaffrey","Christian",29,"23.41","679"],["Saquon Barkley","Christian",32,"23.16","741"],["Christian McCaffrey","Nick",22,"23.01","506"],["Jonathan Taylor","Josh",26,"20.47","532"],["Bijan Robinson","Lars",26,"19.54","508"]],
+ WR:[["Cooper Kupp","Austin",25,"24.57","614"],["CeeDee Lamb","Ty",31,"20.36","631"],["Davante Adams","Nicco",33,"19.69","650"],["Keenan Allen","Ben",23,"19.39","446"],["Amon-Ra St. Brown","Nicco",26,"19.37","504"]],
+ TE:[["Travis Kelce","Lars",36,"17.03","613"],["Zach Ertz","Josh",32,"15.50","496"],["Darren Waller","Josh",24,"14.96","359"],["George Kittle","Nicco",27,"14.21","384"],["Sam LaPorta","Nicco",20,"13.18","264"]]};
+$("hcareer").innerHTML=Object.entries(CS).map(([k,rows])=>ptab(k,["Player","Owner","Starts","PPG","Total"],rows.map((r,i)=>`<tr><td class="tm"><b>${i+1}. ${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="num">${r[2]}</td><td class="num"><b>${r[3]}</b></td><td class="num">${r[4]}</td></tr>`))).join("");
+const RG=[["Keenan Allen","WR",4,"738",41,"18.0","'19 '21 '22 '23","Ben, Lars, Austin"],["Travis Kelce","TE",3,"810",47,"17.2","'19 '21 '22","Lars, Austin"],["DeAndre Hopkins","WR",3,"773",41,"18.9","'18 '20 '22","Lars"],["James Conner","RB",3,"498",30,"16.6","'18 '20 '24","Ty, Lars"],["Zack Moss","RB",3,"93",9,"10.4","'20 '23 '24","Ty, Ben, Lars"],["Taysom Hill","TE",3,"33",4,"8.3","'22 '23 '25","Christian, Ben, Lars"],["Josh Allen","QB",2,"610",25,"24.4","'20 '21","Austin, Lars"],["Derrick Henry","RB",2,"491",31,"15.8","'19 '23","Ben, Lars"],["Stefon Diggs","WR",2,"371",21,"17.7","'19 '20","Lars"],["Julio Jones","WR",2,"339",17,"19.9","'18 '19","Lars"]];
+$("hrings").innerHTML=`<thead><tr><th class="rkv">#</th><th class="tm">Player</th><th class="num">Rings</th><th class="num">Pts</th><th class="num">Starts</th><th class="num">PPG</th><th>Seasons</th><th>Won with</th></tr></thead><tbody>`+RG.map((r,i)=>`<tr><td class="rkv">${i+1}</td><td class="tm"><b>${esc(r[0])}</b><small>${r[1]}</small></td><td class="num"><b>${r[2]}</b></td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td><td>${r[6]}</td><td>${esc(r[7])}</td></tr>`).join("")+"</tbody>";
+const JM="Jared Goff|QB|Nick '26|8|21;David Njoku|TE|Ben '25|9|15;Terry McLaurin|WR|Christian '26|10|13;T.J. Hockenson|TE|Austin '26|8|13;Zach Ertz|TE|Josh '25|8|13;DJ Moore|WR|Lars '26|8|13;Matthew Stafford|QB|Nicco '26|7|13;Kirk Cousins|QB|Josh '26|7|13;Kareem Hunt|RB|Ben '25|6|13;Hunter Henry|TE|Richie '26|10|12;Baker Mayfield|QB|Spencer '25|8|12;Aaron Rodgers|QB|Josh '26|8|12;Alexander Mattison|RB|Austin '24|8|12;Evan Engram|TE|Richie '25|7|12;Joe Burrow|QB|Nicco '26|6|12;Christian Kirk|WR|Austin '26|9|11;Mike Evans|WR|Christian '26|8|11;Keenan Allen|WR|Christian '26|8|11;Courtland Sutton|WR|Richie '26|7|11;Cooper Kupp|WR|Richie '25|7|11;Christian McCaffrey|RB|Christian '26|6|11;Deebo Samuel Sr.|WR|Ben '26|6|11;Austin Ekeler|RB|Nick '25|6|11;Tyreek Hill|WR|Christian '26|8|10;Mike Gesicki|TE|Christian '26|8|10".split(";").map(x=>x.split("|"));
+$("hjourney").innerHTML=`<thead><tr><th class="rkv">#</th><th class="tm">Player</th><th>Last on</th><th class="num">Teams</th><th class="num">Stints</th></tr></thead><tbody>`+JM.map((r,i)=>`<tr><td class="rkv">${i+1}</td><td class="tm"><b>${esc(r[0])}</b><small>${r[1]}</small></td><td>${esc(r[2])}</td><td class="num">${r[3]}</td><td class="num"><b>${r[4]}</b></td></tr>`).join("")+"</tbody>";
+
+
+// ---- Trade history. TR is written by export_trades_for_site.py: [date, season, week, inProgress, [[owner, madePlayoffs(1/0/-1), points, [[player, pos, points]...]]...]]
+// TRADES-DATA-START
+const TR=[["2018-09-18",2018,3,0,[["Ty",1,344.1,[["Christian McCaffrey","RB",344.1]]],["Christian",1,0.0,[["Le'Veon Bell","RB",0.0]]]]],["2018-09-30",2018,4,0,[["Ty",1,280.7,[["Keenan Allen","WR",217.2],["David Njoku","TE",63.5]]],["Nicco",0,275.28,[["Matt Ryan","QB",275.28]]]]],["2018-10-10",2018,6,0,[["Nicco",0,195.54,[["Jared Goff","QB",195.54]]],["Nick",1,190.78,[["Cam Newton","QB",190.78]]]]],["2018-10-15",2018,7,0,[["Jesse",0,165.1,[["Tevin Coleman","RB",126.1],["A.J. Green","WR",39.0]]],["Nick",1,113.0,[["Melvin Gordon III","RB",113.0]]]]],["2018-10-19",2018,7,0,[["Ben",0,527.1,[["Joe Mixon","RB",168.9],["James Conner","RB",139.0],["Alshon Jeffery","WR",127.5],["Austin Hooper","TE",91.7]]],["Lars",1,377.6,[["Julio Jones","WR",210.0],["Leonard Fournette","RB",107.4],["Evan Engram","TE",60.2]]]]],["2018-11-03",2018,9,0,[["Jesse",0,177.7,[["Mark Ingram II","RB",102.8],["Courtland Sutton","WR",74.9]]],["Ben",0,177.5,[["JuJu Smith-Schuster","WR",177.5]]]]],["2018-11-19",2018,12,0,[["Nick",1,211.0,[["Christian McCaffrey","RB",166.7],["Josh Gordon","WR",44.3]]],["Ty",1,44.6,[["Melvin Gordon III","RB",44.6]]]]],["2019-09-27",2019,4,0,[["Ryan",0,266.7,[["Josh Jacobs","RB",153.0],["Terry McLaurin","WR",113.7]]],["Ben",1,130.8,[["Marlon Mack","RB",130.8]]]]],["2019-09-27",2019,4,0,[["Spencer",0,358.2,[["DJ Moore","WR",186.6],["Devonta Freeman","RB",171.6]]],["Ben",1,172.8,[["Mike Evans","WR",172.8]]]]],["2019-10-15",2019,7,0,[["Nick",0,113.0,[["DJ Chark Jr.","WR",113.0]]],["Spencer",0,52.2,[["Larry Fitzgerald","WR",52.2],["Will Dissly","TE",0.0]]]]],["2019-10-31",2019,9,0,[["Austin",0,429.74,[["Jarvis Landry","WR",156.0],["Patrick Mahomes","QB",137.64],["Todd Gurley II","RB",120.8],["Jordan Howard","RB",15.3]]],["Josh",0,222.4,[["Julian Edelman","WR",118.0],["Phillip Lindsay","RB",83.5],["James Conner","RB",20.9]]]]],["2019-11-07",2019,10,0,[["Austin",0,153.7,[["Stefon Diggs","WR",82.1],["Tevin Coleman","RB",46.5],["Mohamed Sanu Sr.","WR",25.1]]],["Lars",1,138.1,[["Julio Jones","WR",128.8],["T.J. Hockenson","TE",9.3],["Jordan Howard","RB",0.0]]]]],["2019-11-15",2019,11,0,[["Spencer",0,141.62,[["Courtland Sutton","WR",84.52],["Sony Michel","RB",57.1]]],["Ben",1,102.8,[["Leonard Fournette","RB",102.8]]]]],["2019-11-26",2019,13,0,[["Spencer",0,122.7,[["Aaron Rodgers","QB",81.3],["Carlos Hyde","RB",41.4]]],["Nick",0,80.3,[["Devonta Freeman","RB",80.3]]]]],["2020-10-10",2020,5,0,[["Ty",1,255.2,[["Robbie Anderson","WR",152.4],["Hunter Henry","TE",102.8]]],["Austin",0,221.8,[["Diontae Johnson","WR",188.0],["Joshua Kelley","RB",33.8]]]]],["2020-10-17",2020,6,0,[["Spencer",1,321.9,[["Justin Jefferson","WR",212.1],["Julio Jones","WR",109.8]]],["Nick",1,235.6,[["Tyreek Hill","WR",235.6]]]]],["2020-10-23",2020,7,0,[["Lars",1,161.5,[["Mike Evans","WR",161.5]]],["Nicco",0,80.8,[["Clyde Edwards-Helaire","RB",80.8]]]]],["2020-10-23",2020,7,0,[["Nicco",0,426.7,[["Davante Adams","WR",298.1],["Cooper Kupp","WR",128.6]]],["Ben",0,338.1,[["Terry McLaurin","WR",132.8],["Chase Claypool","WR",126.3],["Myles Gaskin","RB",79.0]]]]],["2020-11-14",2020,10,0,[["Ben",0,117.8,[["J.D. McKissic","RB",117.8]]],["Ty",1,22.0,[["Daniel Carlson","K",22.0]]]]],["2020-11-14",2020,10,0,[["Ty",1,189.4,[["Austin Ekeler","RB",103.1],["Terry McLaurin","WR",86.3]]],["Ben",0,184.2,[["Kareem Hunt","RB",94.3],["Miles Sanders","RB",89.9]]]]],["2021-10-12",2021,6,0,[["Lars",1,201.6,[["Ja'Marr Chase","WR",201.6]]],["Spencer",1,16.6,[["Kareem Hunt","RB",16.6]]]]],["2021-11-23",2021,12,0,[["Ben",1,99.5,[["Cordarrelle Patterson","RB",73.8],["Antonio Brown","WR",25.7]]],["Austin",1,79.6,[["Keenan Allen","WR",79.6],["Chris Carson","RB",0.0]]]]],["2023-10-14",2023,6,0,[["Lars",1,120.7,[["Jake Ferguson","TE",120.7]]],["Austin",0,87.6,[["Gabe Davis","WR",87.6]]]]],["2023-10-21",2023,7,0,[["Ty",1,182.6,[["Breece Hall","RB",182.6]]],["Spencer",0,162.2,[["Puka Nacua","WR",162.2]]]]],["2026-11-19",2026,11,1,[["Lars",-1,82.6,[["Chuba Hubbard","RB",70.0],["Chase Brown","RB",12.6]]],["Christian",-1,59.1,[["Tetairoa McMillan","WR",32.8],["Bijan Robinson","RB",26.3]]]]]];
+// TRADES-DATA-END
+{const fmt=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+ const seasons={};for(const t of TR)seasons[t[1]]=(seasons[t[1]]||0)+1;
+ const ys=[];for(let y=2018;y<=2026;y++)ys.push(y);
+ $("thseasons").innerHTML=ys.map(y=>`<div><b>${seasons[y]||0}</b><small>${y}${y===2026?" so far":""}</small></div>`).join("");
+ let html="",cur=null;
+ for(const t of [...TR].reverse()){
+  if(t[1]!==cur){cur=t[1];html+=`<div class="thyr">${cur}${t[3]?" · in progress":""}</div>`;}
+  const [a,b]=t[4],gap=Math.abs(a[2]-b[2]);
+  const side=(s,win)=>`<div class="ths${win?" win":""}"><div class="thw"><b>${esc(s[0])}</b><span class="thpts">${s[2].toFixed(1)}</span></div><div class="thavg">${(s[2]/s[3].length).toFixed(1)} per player</div><ul class="thpl">${s[3].map(p=>`<li><span>${esc(p[0])}${p[1]?" ("+esc(p[1])+")":""}</span><em>${p[2].toFixed(1)}</em></li>`).join("")}</ul><span class="thpo ${s[1]===1?"y":s[1]===0?"n":"t"}">${s[1]===1?"Made playoffs":s[1]===0?"Missed playoffs":"Playoffs TBD"}</span></div>`;
+  html+=`<div class="thc"><div class="thh">${fmt(t[0])} · Week ${t[2]} · Post-trade pts</div>${side(a,gap>0)}${side(b,false)}</div>`;}
+ $("thlist").innerHTML=html;}
+
+// ---- Head-to-head details. RIV is written by export_rivalries_for_site.py: "A|B": [games, A wins, A losses, A points, B points, avg margin, streak length, streak owner]
+// RIV-DATA-START
+const RIV={"Ty|Lars":[16,8,8,2427.9,2490.9,35.6,2,"Ty"],"Ty|Ben":[20,12,8,2723.7,2693.7,16.4,4,"Ty"],"Ty|Nick":[17,9,8,2471.0,2351.4,32.7,1,"Ty"],"Ty|Austin":[11,8,3,1423.6,1287.2,34.4,3,"Ty"],"Ty|Christian":[14,7,7,2054.2,1937.6,25.2,2,"Ty"],"Ty|Nicco":[15,11,4,1950.0,1677.9,28.1,1,"Ty"],"Ty|Josh":[19,10,9,2292.2,2285.1,25.8,1,"Ty"],"Ty|Spencer":[15,9,6,1867.0,1848.0,36.9,1,"Ty"],"Ty|Richie":[10,7,3,1335.9,1283.0,39.3,2,"Ty"],"Lars|Ty":[16,8,8,2490.9,2427.9,35.6,2,"Ty"],"Lars|Ben":[13,8,5,1732.6,1606.3,22.9,1,"Ben"],"Lars|Nick":[18,10,8,2520.5,2495.3,23.1,1,"Nick"],"Lars|Austin":[19,9,10,2446.0,2557.5,32.5,1,"Lars"],"Lars|Christian":[19,13,6,2567.0,2327.4,32.9,2,"Lars"],"Lars|Nicco":[12,6,6,1588.9,1484.2,35.7,1,"Nicco"],"Lars|Josh":[17,8,9,2250.4,2076.5,28.3,1,"Lars"],"Lars|Spencer":[12,9,3,1968.2,1765.1,28.3,1,"Spencer"],"Lars|Richie":[15,8,7,1898.1,2004.6,15.0,3,"Richie"],"Ben|Ty":[20,8,12,2693.7,2723.7,16.4,4,"Ty"],"Ben|Lars":[13,5,8,1606.3,1732.6,22.9,1,"Ben"],"Ben|Nick":[16,9,7,2122.9,2193.3,27.9,1,"Ben"],"Ben|Austin":[16,6,10,2554.4,2464.4,33.1,4,"Ben"],"Ben|Christian":[13,8,5,1792.6,1685.4,29.1,3,"Ben"],"Ben|Nicco":[17,8,9,2081.6,2112.3,27.8,4,"Nicco"],"Ben|Josh":[17,12,5,2243.2,2064.0,28.0,1,"Ben"],"Ben|Spencer":[15,10,5,1912.5,1660.7,22.6,1,"Spencer"],"Ben|Richie":[10,6,4,1329.7,1475.6,39.8,2,"Richie"],"Nick|Ty":[17,8,9,2351.4,2471.0,32.7,1,"Ty"],"Nick|Lars":[18,8,10,2495.3,2520.5,23.1,1,"Nick"],"Nick|Ben":[16,7,9,2193.3,2122.9,27.9,1,"Ben"],"Nick|Austin":[17,10,7,2338.7,2078.7,25.9,1,"Austin"],"Nick|Christian":[17,6,11,2198.4,2409.4,29.4,8,"Christian"],"Nick|Nicco":[12,10,2,1687.2,1442.7,27.0,2,"Nicco"],"Nick|Josh":[12,7,5,1753.5,1488.6,35.5,3,"Josh"],"Nick|Spencer":[15,7,8,2190.0,2239.1,34.1,2,"Spencer"],"Nick|Richie":[13,9,4,1591.7,1392.2,31.7,3,"Nick"],"Austin|Ty":[11,3,8,1287.2,1423.6,34.4,3,"Ty"],"Austin|Lars":[19,10,9,2557.5,2446.0,32.5,1,"Lars"],"Austin|Ben":[16,10,6,2464.4,2554.4,33.1,4,"Ben"],"Austin|Nick":[17,7,10,2078.7,2338.7,25.9,1,"Austin"],"Austin|Christian":[20,10,10,2407.4,2552.6,32.2,4,"Christian"],"Austin|Nicco":[14,8,6,2058.3,1917.5,30.1,2,"Nicco"],"Austin|Josh":[14,7,7,1595.1,1639.5,27.3,2,"Josh"],"Austin|Spencer":[10,6,4,1088.1,1066.1,35.0,2,"Spencer"],"Austin|Richie":[18,11,7,2435.0,2210.9,37.7,1,"Austin"],"Christian|Ty":[14,7,7,1937.6,2054.2,25.2,2,"Ty"],"Christian|Lars":[19,6,13,2327.4,2567.0,32.9,2,"Lars"],"Christian|Ben":[13,5,8,1685.4,1792.6,29.1,3,"Ben"],"Christian|Nick":[17,11,6,2409.4,2198.4,29.4,8,"Christian"],"Christian|Austin":[20,10,10,2552.6,2407.4,32.2,4,"Christian"],"Christian|Nicco":[13,7,6,1817.6,1750.6,26.3,1,"Nicco"],"Christian|Josh":[16,11,5,2207.8,2039.9,26.8,2,"Christian"],"Christian|Spencer":[11,6,5,1410.3,1482.3,32.1,2,"Spencer"],"Christian|Richie":[17,9,8,2076.1,2194.3,33.0,1,"Christian"],"Nicco|Ty":[15,4,11,1677.9,1950.0,28.1,1,"Ty"],"Nicco|Lars":[12,6,6,1484.2,1588.9,35.7,1,"Nicco"],"Nicco|Ben":[17,9,8,2112.3,2081.6,27.8,4,"Nicco"],"Nicco|Nick":[12,2,10,1442.7,1687.2,27.0,2,"Nicco"],"Nicco|Austin":[14,6,8,1917.5,2058.3,30.1,2,"Nicco"],"Nicco|Christian":[13,6,7,1750.6,1817.6,26.3,1,"Nicco"],"Nicco|Josh":[17,10,7,2191.3,2202.4,17.6,2,"Nicco"],"Nicco|Spencer":[14,5,9,1617.0,1704.4,21.0,3,"Spencer"],"Nicco|Richie":[10,8,2,1444.9,1251.3,28.6,1,"Richie"],"Josh|Ty":[19,9,10,2285.1,2292.2,25.8,1,"Ty"],"Josh|Lars":[17,9,8,2076.5,2250.4,28.3,1,"Lars"],"Josh|Ben":[17,5,12,2064.0,2243.2,28.0,1,"Ben"],"Josh|Nick":[12,5,7,1488.6,1753.5,35.5,3,"Josh"],"Josh|Austin":[14,7,7,1639.5,1595.1,27.3,2,"Josh"],"Josh|Christian":[16,5,11,2039.9,2207.8,26.8,2,"Christian"],"Josh|Nicco":[17,7,10,2202.4,2191.3,17.6,2,"Nicco"],"Josh|Spencer":[14,8,6,1872.0,1629.3,23.7,2,"Josh"],"Josh|Richie":[14,6,8,1949.6,2060.9,18.9,1,"Josh"],"Spencer|Ty":[15,6,9,1848.0,1867.0,36.9,1,"Ty"],"Spencer|Lars":[12,3,9,1765.1,1968.2,28.3,1,"Spencer"],"Spencer|Ben":[15,5,10,1660.7,1912.5,22.6,1,"Spencer"],"Spencer|Nick":[15,8,7,2239.1,2190.0,34.1,2,"Spencer"],"Spencer|Austin":[10,4,6,1066.1,1088.1,35.0,2,"Spencer"],"Spencer|Christian":[11,5,6,1482.3,1410.3,32.1,2,"Spencer"],"Spencer|Nicco":[14,9,5,1704.4,1617.0,21.0,3,"Spencer"],"Spencer|Josh":[14,6,8,1629.3,1872.0,23.7,2,"Josh"],"Richie|Ty":[10,3,7,1283.0,1335.9,39.3,2,"Ty"],"Richie|Lars":[15,7,8,2004.6,1898.1,15.0,3,"Richie"],"Richie|Ben":[10,4,6,1475.6,1329.7,39.8,2,"Richie"],"Richie|Nick":[13,4,9,1392.2,1591.7,31.7,3,"Nick"],"Richie|Austin":[18,7,11,2210.9,2435.0,37.7,1,"Austin"],"Richie|Christian":[17,8,9,2194.3,2076.1,33.0,1,"Christian"],"Richie|Nicco":[10,2,8,1251.3,1444.9,28.6,1,"Richie"],"Richie|Josh":[14,8,6,2060.9,1949.6,18.9,1,"Josh"]};
+// RIV-DATA-END
+{const sheet=$("rvsheet"),f1=n=>n.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
+ $("hmatrix").addEventListener("click",e=>{const td=e.target.closest("td[data-a]");if(!td)return;const a=td.dataset.a,b=td.dataset.b,r=RIV[a+"|"+b];if(!r)return;
+  document.querySelectorAll("#hmatrix td.sel").forEach(x=>x.classList.remove("sel"));td.classList.add("sel");
+  const [g,w,l,pa,pb,mar,k,who]=r,t=g-w-l;
+  $("rvtxt").innerHTML=`<b>${esc(a)} vs ${esc(b)}</b><span class="rvrec">${w}-${l}${t?"-"+t:""} over ${g} games</span>
+   <div class="rvgrid"><span></span><i class="h">${esc(a)}</i><i class="h">${esc(b)}</i>
+   <span>Points</span><i>${f1(pa)}</i><i>${f1(pb)}</i>
+   <span>Per game</span><i>${f1(pa/g)}</i><i>${f1(pb/g)}</i>
+   <span>Avg margin</span><i class="two">${f1(mar)} points</i>
+   <span>Streak</span><i class="two">${who?esc(who)+" has won "+(k===1?"the last meeting":k+" in a row"):"Last game was a tie"}</i></div>`;
+  sheet.hidden=false;});
+ $("rvx").addEventListener("click",()=>{sheet.hidden=true;document.querySelectorAll("#hmatrix td.sel").forEach(x=>x.classList.remove("sel"));});
+ addEventListener("hashchange",()=>{sheet.hidden=true;});}
+}
+</script>
+</body></html>
