@@ -495,6 +495,7 @@ th{color:#a9bdd6}
 
 #hrankt td.tm b{white-space:nowrap}
 #hrankt .star{font-size:11px;color:var(--red);margin-left:1px;vertical-align:baseline;position:relative;top:-4px;line-height:0}
+.zkey + .howto{margin-top:18px}
 </style></head><body>
 
 <header class="band"><div class="in">
@@ -592,15 +593,15 @@ th{color:#a9bdd6}
   <div>
     <section class="pane" id="p-hrank" role="tabpanel">
       <h2>Ownership room</h2>
-      <div class="howto"><div class="howh">How to read the numbers</div>
-        <p><b>Power rank</b> Every week, a team's score is compared with every other team's score. A season's power % is the share of those matchups the team would have won. Power rank is that power % ranked against the league's 10 teams for the season: 1 is best, and ties are broken by total points scored. A <b style="color:#fff;font:700 14px var(--bodyserif);text-transform:none;letter-spacing:0">podium-worthy season</b> ("podium" for short) is one ranked 1st to 3rd, and a <b style="color:#fff;font:700 14px var(--bodyserif);text-transform:none;letter-spacing:0">cellar season</b> is one ranked 8th to 10th.</p>
-        <p><b>Power %</b> The same all-play win percentage, added up over every season. It shows how good a team really is, whatever the schedule.</p>
-        <p><b>Luck</b> Net luck wins is lucky wins minus unlucky losses, counting every game. A lucky win is a win when your score was below that week's median score, so a typical opponent would have beaten you. An unlucky loss is a loss when you scored above the median. Plus means the schedule helped, minus means it hurt. It doesn't change anyone's points.</p></div>
-            <h3 class="sub" style="margin-top:8px">Ownership tiers</h3>
-      <p class="lede">Ranked by titles, then regular-season wins.</p>
+      <h3 class="sub" style="margin-top:8px">Ownership tiers</h3>
       <div class="tapnote"><span class="tapicon">☝</span><span><b>Tap any owner</b> to read their write-up</span></div>
       <div class="scroll"><table id="hrankt" style="min-width:330px"></table></div>
       <div class="zkey"><span><i class="zy"></i>Relegation zone</span><span><i class="zr"></i>Relegated</span></div>
+      <div class="howto"><div class="howh">How to read the numbers</div>
+        <p><b>Power rank / Power %</b> Every week, a team's score is compared with every other team's score. It just eliminates any variance in schedule.</p>
+        <p><b>Podium</b> A top-three finish in the league by power rank.</p>
+        <p><b>Cellar</b> A bottom-three finish in the league by power rank. (Ties go to the team that scored more points.)</p>
+        <p><b>Luck</b> Net luck wins is lucky wins minus unlucky losses, counting every game. A lucky win is a win when your score was below that week's median score, so a typical opponent would have beaten you. An unlucky loss is a loss when you scored above the median. Plus means the schedule helped, minus means it hurt. It doesn't change anyone's points.</p></div>
       <h3 class="sub">Every season</h3>
       <p class="lede">How each owner's season ended. Gold is a title, 2 is runner-up and SF is a semifinal loss. A dot means he missed the playoffs, and a dash means he wasn't in the league.</p>
       <div class="scroll"><table class="heat" id="hgrid"></table></div>
