@@ -1208,8 +1208,8 @@ function rivalry(G){
  const rows=L.map((g,i)=>`<tr><td class="n">${label(g)}</td><td>${f1(g[2])} - ${f1(g[3])}</td><td class="n">${e(g[2]>g[3]?G.a:G.b)}</td><td class="t">${f1(mg[i])}</td></tr>`).join("");
  const avg=mg.reduce((x,y)=>x+y,0)/mg.length,n=PV.n17,pl=n.pairs.map(p=>e(p[0])+" and "+e(p[1])+" ("+p[2].join(" and ")+")");
  return `<p class="pvsince">Since Week ${L[0][1]}, ${L[0][0]}:</p>
- <div class="pvfacts"><div><b>${f1(avg)}</b><span>average margin of victory in the ${L.length===9?"nine":L.length} matchups</span></div><div><b>${single}</b><em>out of ${L.length}</em><span>matchups decided by single digits</span></div><div><b>${n.ty}</b><span>matchups decided by 17 points or more</span></div></div>
- <p class="pvnote" style="margin:12px 0 0">The next closest rivalry has at least ${n.next} games decided by 17 points or more: ${pl.join(", and ")} each have ${n.next} in their last nine meetings.</p>
+ <div class="pvfacts"><div><b>${f1(avg)}</b><span>average margin of victory in last ${L.length} matchups</span></div><div><b>${single}</b><em>out of ${L.length}</em><span>matchups decided by single digits</span></div><div><b>${n.ty}</b><span>matchups decided by 17 points or more</span></div></div>
+ <p class="pvnote" style="margin:12px 0 0">The next closest rivalry has at least ${n.next} games decided by 17 points or more: ${pl.join(", and ")}.</p>
  <div class="scroll"><table class="pvbox pvmt"><thead><tr><th>Meeting</th><th>Score (${e(G.a)} - ${e(G.b)})</th><th>Winner</th><th>Margin</th></tr></thead><tbody>${rows}</tbody></table></div>
  <h4 class="pvmt" style="font:800 20px var(--serif);text-transform:uppercase;margin-top:26px">The two playoff meetings</h4>
  <div class="pvfacts two">${G.po.map(m=>{const aw=m[3]>m[5],w=aw?m[2]:m[4];return `<div><b style="font-size:clamp(22px,5vw,30px)">${f1(m[3])} - ${f1(m[5])}</b><span>${m[0]} ${m[1].toLowerCase()}, ${e(m[2])} vs ${e(m[4])}. ${e(w)} won by ${f1(Math.abs(m[3]-m[5]))}.</span></div>`}).join("")}</div><p class="pvnote">Semifinals are two-week totals (Weeks 14 and 15). The two meetings average ${f1(poAvg)} points apart.</p>`;
