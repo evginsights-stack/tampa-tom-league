@@ -525,12 +525,13 @@ table.lu{width:100%;border-collapse:collapse;font:600 12.5px/1.2 var(--sans)}
 .pvc[hidden],.pvg[hidden]{display:none}
 .pvcov{max-width:720px;margin:0 auto;background:#0a1929;border:1px solid var(--line);position:relative;overflow:hidden}
 .pvmast{background:var(--red);color:#fff;padding:14px 20px 12px;text-align:center}
-.pvm1{font:900 clamp(44px,12vw,92px)/.9 var(--serif);text-transform:uppercase;letter-spacing:.01em}
+.pvm1{font:900 clamp(34px,9.2vw,76px)/.9 var(--serif);text-transform:uppercase;letter-spacing:.01em}
 .pvm2{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font:700 10px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase;margin-top:8px;border-top:1px solid rgba(255,255,255,.55);padding-top:8px}
-.pvhero{position:relative;padding:34px 22px 30px;min-height:380px;background:radial-gradient(90% 70% at 85% 30%,#24476f 0%,#0a1929 70%);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.pvnum{position:absolute;right:-1%;top:-4%;font:900 clamp(250px,60vw,420px)/.8 var(--serif);color:transparent;-webkit-text-stroke:3px rgba(143,169,198,.42);pointer-events:none;user-select:none}
+.pvhero{position:relative;padding:34px 22px 30px;min-height:480px;background:radial-gradient(90% 70% at 85% 30%,#24476f 0%,#0a1929 70%);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.pvnum{position:absolute;right:20px;top:24px;text-align:right;font:900 clamp(30px,7.2vw,50px)/1 var(--serif);text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px rgba(163,189,218,.85);pointer-events:none;user-select:none}
 .pvtag{position:relative;font:800 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:#fff;background:var(--red);align-self:flex-start;padding:7px 10px;margin-bottom:14px}
 .pvcov .pvh1{position:relative;font:900 clamp(44px,11vw,84px)/.92 var(--serif)!important;text-transform:uppercase!important;letter-spacing:-.005em!important;color:#fff;margin:0 0 14px;max-width:11ch}
+.pvcov .pvben{color:var(--red)}
 .pvdeck{position:relative;font:600 clamp(16px,2.6vw,20px)/1.4 var(--bodyserif);color:#e3ebf5;max-width:34ch;margin:0}
 .pvside{display:flex;align-items:center;gap:14px;background:#f6f8fc;color:#0a1929;padding:14px 20px;border-top:4px solid var(--red)}
 .pvside span{font:800 10px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red);flex:none}
@@ -548,7 +549,7 @@ table.lu{width:100%;border-collapse:collapse;font:600 12.5px/1.2 var(--sans)}
 .pvgame .pvgo{margin-top:auto;font:800 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#fff;border-bottom:2px solid var(--red);align-self:flex-start;padding-bottom:5px}
 .pvfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line);font:700 10px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#8fa9c6}
 .pvfoot i{flex:1;height:22px;max-width:150px;background:repeating-linear-gradient(90deg,#c3d2e4 0 2px,transparent 2px 4px,#c3d2e4 4px 5px,transparent 5px 8px,#c3d2e4 8px 11px,transparent 11px 13px);opacity:.75}
-@media(max-width:600px){.pvgames{grid-template-columns:1fr}.pvgame+.pvgame{border-left:0;border-top:1px solid var(--line)}.pvhero{min-height:340px;padding:28px 18px 24px}}
+@media(max-width:600px){.pvgames{grid-template-columns:1fr}.pvgame+.pvgame{border-left:0;border-top:1px solid var(--line)}.pvhero{min-height:420px;padding:28px 18px 24px}}
 .pvg{max-width:860px;margin:0 auto}
 .pvback{display:inline-block;font:700 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#c3d2e4;text-decoration:none;padding:6px 0 18px}
 .pvback:hover{color:#fff}
@@ -700,11 +701,11 @@ table.lu{width:100%;border-collapse:collapse;font:600 12.5px/1.2 var(--sans)}
   <div class="pv">
     <section class="pvc" id="pv-cover" aria-label="Playoff preview cover">
       <div class="pvcov">
-        <div class="pvmast"><div class="pvm1">Tampa Tom</div><div class="pvm2"><span>Memorial League</span><span>Playoff preview</span><span>December 2026</span></div></div>
+        <div class="pvmast"><div class="pvm1">Tom's Illustrated</div><div class="pvm2"><span>Memorial League</span><span>Playoff preview</span><span>December 2026</span></div></div>
         <div class="pvhero">
-          <div class="pvnum" aria-hidden="true">4</div>
+          <div class="pvnum">&ldquo;Expect<br>anything<br>different?&rdquo;</div>
           <span class="pvtag">The 4 seed</span>
-          <h2 class="pvh1">Ben gets it done</h2>
+          <h2 class="pvh1"><span class="pvben">Ben</span> gets it done</h2>
           <p class="pvdeck">From 3-6 to the playoffs: four straight wins, the last spot, and a semifinal against Ty.</p>
         </div>
         <div class="pvside"><span>Also inside</span><div><b>Hussey's House of Horrors</b><p>Josh is 0 for 10: no playoff trips in ten seasons, and a 138.4 to 75.1 loss to Nicco in Week 13 sealed it.</p></div></div>
@@ -865,7 +866,7 @@ const $=id=>document.getElementById(id);
 // ---------- 2026
 const HPANES=["hrank","hrecords","hrivals","hplayers","htrades","hplayoffs"];
 const PANES=["standings","draft","awards","whatif"];
-function route(){if(location.hash==="#howners"){location.hash="#hrank";return}const h=location.hash.slice(1);const top=h.startsWith("preview")?"preview":HPANES.includes(h)||h==="history"?"history":"season";
+function route(){if(location.hash==="#howners"){location.hash="#hrank";return}const h=location.hash.slice(1);const top=(h===""||h.startsWith("preview"))?"preview":HPANES.includes(h)||h==="history"?"history":"season";
  for(const k of ["preview","season","history"]){$("v-"+k).hidden=k!==top;$("t-"+k).setAttribute("aria-current",k===top?"page":"false");}
  if(top==="preview"){const g=h==="preview1"?"pv-g1":h==="preview2"?"pv-g2":h==="preview3"?"pv-g3":"pv-cover";for(const id of ["pv-cover","pv-g1","pv-g2","pv-g3"])$(id).hidden=id!==g;scrollTo(0,0);return}
  const ALIAS={mgmt:"draft",carry:"draft"};const hh=ALIAS[h]||h;
